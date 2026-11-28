@@ -168,6 +168,17 @@ class Verificador:
     def _arq(self, pasta: Path, uid: str) -> Path:
         return pasta / f"{_nome_arq(uid)}.json"
 
+    def _falhou(self, etapa: str, uid: str, exc: Exception) -> bool:
+        """Registra a falha e diz se ela é persistente (resposta inválida do modelo de novo, numa execução seguinte):
+        nesse caso a unidade é gravada como "resposta_invalida" em vez de travar a etapa."""
+        from .ablacao_v3 import persistente
+        arq = self.pasta / "falhas" / f"{etapa}_{_nome_arq(uid)}.json"
+        if persistente(arq, exc):
+            return True
+        atomic_json(arq, {"uid": uid, "erro": f"{type(exc).__name__}: {exc}"[:1500]})
+        self.b.progress(f"[{etapa}] {uid}: {type(exc).__name__}: {str(exc)[:200]}", flush=True)
+        return False
+
     def registro(self, uid: str) -> dict | None:
         a = self._arq(self.pasta, uid)
         return read_json(a) if a.exists() else None
@@ -218,10 +229,12 @@ class Verificador:
             rec = {"uid": q["uid"], "status": "verificada", "alternativas_propostas": alt["respostas"],
                    "consultas": alt["consultas"], "fontes": fontes, "decisao": d}
         except Exception as exc:  # noqa: BLE001
-            if not _filtrado(exc):
-                self.b.progress(f"[verificação] {q['uid']}: {type(exc).__name__}: {str(exc)[:200]}", flush=True)
+            if _filtrado(exc):
+                rec = {"uid": q["uid"], "status": "bloqueio_provedor"}
+            elif self._falhou("verificacao", q["uid"], exc):
+                rec = {"uid": q["uid"], "status": "resposta_invalida", "erro": str(exc)[:300]}
+            else:
                 return False
-            rec = {"uid": q["uid"], "status": "bloqueio_provedor"}
         if rec.get("status") == "verificada" and rec["decisao"]["decisao"] == "reescrever":
             if not self.reescrever(q, rec["decisao"]):
                 return False
@@ -257,11 +270,11 @@ class Verificador:
                 ds = lt.chamar_sustentacao(nova)
                 sust, evid = resumo_faithfulness(ds)["status"], evidencias(ds)
         except Exception as exc:  # noqa: BLE001
-            if not _filtrado(exc):
-                self.b.progress(f"[verificação] reescrita de {q['uid']}: {type(exc).__name__}", flush=True)
+            if not _filtrado(exc) and not self._falhou("reescrita", q["uid"], exc):
                 return False
-            aud, curta, sust, evid = ({"aprovada": False, "motivo": "bloqueio", "justificativa": "filtro de conteúdo"},
-                                      True, None, None)
+            aud, curta, sust, evid = ({"aprovada": False, "motivo": "bloqueio",
+                                       "justificativa": "filtro de conteúdo" if _filtrado(exc)
+                                       else "resposta inválida em execuções seguidas"}, True, None, None)
         ok = aud["aprovada"] and curta and sust == "totalmente_sustentado"
         motivo = ("aprovada" if ok else f"auditor: {aud.get('motivo')} ({aud.get('justificativa', '')[:200]})"
                   if not aud["aprovada"] else "gabarito com mais de 20 palavras" if not curta
@@ -292,10 +305,9 @@ class Verificador:
                                                          ensure_ascii=False),
                     tag="juiz_aceitas", max_tokens=8000, item=q["item"], validate=lambda d: validar_juiz(d, ids))
             except Exception as exc:  # noqa: BLE001
-                if not _filtrado(exc):
-                    self.b.progress(f"[rejulgamento] {q['uid']}: {type(exc).__name__}", flush=True)
+                if not _filtrado(exc) and not self._falhou("rejulgamento", q["uid"], exc):
                     return False
-                return True     # bloqueado: fica com os vereditos da avaliação
+                return True     # bloqueado ou inválido de novo: fica com os vereditos da avaliação
             for x in d["avaliacoes"]:
                 m, cond = mapa[x["id"]]
                 vere[cond][m] = x["veredito"]

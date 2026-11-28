@@ -47,6 +47,7 @@ from pipeline.inventario.textutil import atomic_json, read_json
 from pipeline.qa_research.geracao_tipos.rodadas import _filtrado, _nome_arq
 
 from . import comum as C
+from .ablacao_v3 import persistente
 from .banco import sobreposicao
 from .final import NAO_BASTA
 from .final_v3 import CONFIG, DOCS_FINAIS, SAIDA as ORIGEM, GeracaoFinalV3, ler_unidades
@@ -69,10 +70,12 @@ DEPENDENTE = re.compile(
     r"\b(é|são|foi|foram) (citad|mencionad|listad)[oa]s?\b", re.I)
 REGRAS = {"R11": "verificacao_descartada", "R12": "gabarito_incorreto", "R13": "reescrita_reprovada",
           "R2": "resposta_no_enunciado", "R3": "forma_por_que_nao_basta", "R5": "gabarito_nao_unico",
-          "R6": "gabarito_vago", "R7": "depende_documento", "R9": "enunciado_dependente", "R10": "trivial"}
+          "R6": "gabarito_vago", "R7": "depende_documento", "R9": "enunciado_dependente", "R10": "trivial",
+          "R14": "revisao_invalida"}
 DESCRICAO = {"R11": "verificação: conjunto de respostas aberto, gabarito abstrato ou dependente do documento",
              "R12": "verificação: gabarito incorreto ou discutível",
              "R13": "verificação: a reescrita não passou no auditor ou na sustentação",
+             "R14": "a revisão não devolveu resposta válida em execuções seguidas",
              "R2": "o gabarito já está no enunciado", "R3": "forma \"por que X não basta/garante\"",
              "R5": "revisão: outra resposta também é correta", "R6": "revisão: gabarito vago",
              "R7": "revisão: depende do documento", "R9": "o enunciado precisa do documento",
@@ -113,6 +116,8 @@ def validar_revisao(d: dict, ids: list[str]) -> None:
 
 def regra_revisao(r: dict) -> tuple[str, str] | None:
     """Regra que a revisão aplica (ou None, se a questão fica)."""
+    if r.get("status") == "resposta_invalida":
+        return "R14", "a revisão não devolveu resposta válida em execuções seguidas"
     if any(x["avaliacao"] == "alternativa_valida" for x in r["respostas"]) or not r["gabarito_unico"]:
         return "R5", r["justificativa"]
     if not r["gabarito_especifico"]:
@@ -201,7 +206,7 @@ class BancoV3:
             return r
         d = self.verif.decisao(q["uid"])
         rev = read_json(self._arq_u(q["uid"])) if self._arq_u(q["uid"]).exists() else None
-        rj = regra_revisao(rev) if rev and rev.get("status") == "revisada" else None
+        rj = regra_revisao(rev) if rev and rev.get("status") in ("revisada", "resposta_invalida") else None
         if rj and not (rj[0] == "R5" and d and d["decisao"] in ("manter", "aceitar")):
             return rj
         if d and d["decisao"] == "descartar":
@@ -333,11 +338,14 @@ class BancoV3:
                                               validate=lambda d: validar_revisao(d, list(ids)))
                     rec = {"uid": q["uid"], "status": "revisada", "ids": ids, **d}
                 except Exception as exc:  # noqa: BLE001
-                    if not _filtrado(exc):
+                    if persistente(pasta / "falhas" / self._arq_u(q["uid"]).name, exc):
+                        rec = {"uid": q["uid"], "status": "resposta_invalida", "erro": str(exc)[:300]}
+                    elif not _filtrado(exc):
                         atomic_json(pasta / "falhas" / self._arq_u(q["uid"]).name,
                                     {"uid": q["uid"], "erro": f"{type(exc).__name__}: {exc}"[:1500]})
                         return False
-                    rec = {"uid": q["uid"], "status": "bloqueio_provedor"}
+                    else:
+                        rec = {"uid": q["uid"], "status": "bloqueio_provedor"}
                 atomic_json(self._arq_u(q["uid"]), rec)
                 (pasta / "falhas" / self._arq_u(q["uid"]).name).unlink(missing_ok=True)
                 return True
@@ -473,7 +481,7 @@ class BancoV3:
         for q in qs:
             u, v = q["uid"], vs.get(q["uid"], {})
             rev = read_json(self._arq_u(u)) if self._arq_u(u).exists() else None
-            if not rev or rev.get("status") != "revisada":
+            if not rev or rev.get("status") not in ("revisada", "resposta_invalida"):
                 sem_revisao += 1
                 continue
             if self.rejeicao(q):      # reprovada nesta rodada: o próximo equivalente entra na próxima montagem

@@ -118,6 +118,18 @@ def _rng(*p) -> random.Random:
     return random.Random(C.sha("|".join(map(str, p)))[:16])
 
 
+def persistente(arq_falha: Path, exc: Exception) -> bool:
+    """A mesma unidade já falhou numa execução anterior porque o modelo devolveu uma resposta que não passa na
+    validação (por exemplo, trecho não literal), e falhou de novo agora: repetir não adianta. Quem chama grava a
+    unidade como "resposta_invalida" (fica fora, como um bloqueio do provedor) para não travar a etapa."""
+    if "(validacao)" not in str(exc) or not arq_falha.exists():
+        return False
+    try:
+        return "(validacao)" in str(read_json(arq_falha))
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def evidencias(d: dict) -> list[dict]:
     """Por afirmação do gabarito: o veredito e os blocos (rótulos da janela) com o trecho literal que a sustenta."""
     return [{"afirmacao": a["afirmacao"], "veredito": a["veredito"],
@@ -593,10 +605,13 @@ class AblacaoV3:
             d = self.cliente("geracao").json(self.sistema(c, u["item"]), self.usuario(c, u, julgadas), tag=f"abl3_{c}",
                                              max_tokens=16000, item=u["item"], validate=lambda d: validar_geracao(d, chaves))
         except Exception as exc:  # noqa: BLE001
-            if not _filtrado(exc):
+            if persistente(self.saida / "falhas" / f"{nome}.json", exc):
+                d = {"questoes": [], "motivo": "resposta inválida do modelo em execuções seguidas"}
+            elif not _filtrado(exc):
                 self._falha(nome, exc)
                 return False
-            d = {"questoes": [], "motivo": "bloqueado pelo filtro de conteúdo"}
+            else:
+                d = {"questoes": [], "motivo": "bloqueado pelo filtro de conteúdo"}
         atomic_json(arq, {**u, "config": c, "motivo": d["motivo"], "questoes": d["questoes"]})
         self._ok(nome)
         return True
@@ -616,11 +631,13 @@ class AblacaoV3:
                                                item=u["item"], validate=validar_auditoria)
             rec = veredito(d, tipo)
         except Exception as exc:  # noqa: BLE001
-            if not _filtrado(exc):
+            inval = persistente(self.saida / "falhas" / f"{nome}.json", exc)
+            if not inval and not _filtrado(exc):
                 self._falha(nome, exc)
                 return False
             rec = {"aprovada": False, "motivo": "bloqueio", "falhas": ["bloqueio"], "tipo_sugerido": tipo,
-                   "justificativa": "bloqueada pelo filtro de conteúdo", "resposta_alternativa": "-"}
+                   "justificativa": "resposta inválida do auditor em execuções seguidas" if inval
+                   else "bloqueada pelo filtro de conteúdo", "resposta_alternativa": "-"}
         atomic_json(arq, {**rec, "contexto": ctx})
         self._ok(nome)
         return True
@@ -695,10 +712,13 @@ class AblacaoV3:
             d = self.chamar_sustentacao(q)
             rec = {"uid": q["uid"], **resumo_faithfulness(d), "evidencias": evidencias(d)}
         except Exception as exc:  # noqa: BLE001
-            if not _filtrado(exc):
+            if persistente(self.saida / "falhas" / f"{nome}.json", exc):
+                rec = {"uid": q["uid"], "status": "resposta_invalida", "erro": str(exc)[:300]}
+            elif not _filtrado(exc):
                 self._falha(nome, exc)
                 return False
-            rec = {"uid": q["uid"], "status": "bloqueio_provedor"}
+            else:
+                rec = {"uid": q["uid"], "status": "bloqueio_provedor"}
         atomic_json(arq, rec)
         self._ok(nome)
         return True

@@ -2455,6 +2455,32 @@ class BancoV3Tests(unittest.TestCase):
         self.assertEqual((len(alt.entradas), len(dec.entradas), len(jz.entradas)), antes)
         self.assertIn("verificar", ETAPAS_VERIF)
 
+    def test_falha_de_validacao_persistente_nao_trava(self):
+        """A mesma unidade com resposta inválida em duas execuções seguidas vira "resposta_invalida" e sai do caminho;
+        na primeira, fica registrada como falha (pode ser passageira)."""
+        from pipeline.inventario.llm import CallFailed
+        from pipeline.qa_research.experimento_ab.ablacao_v3 import AblacaoV3, persistente
+        from pipeline.inventario.textutil import atomic_json
+
+        class Sust:
+            saida = self.tmp / "abl"
+            _arq_sust, _falha, _ok = AblacaoV3._arq_sust, AblacaoV3._falha, AblacaoV3._ok
+
+            def chamar_sustentacao(self, q):
+                raise CallFailed("abl3_faithfulness: falhou após tentativas (validacao): Trecho não literal no bloco")
+
+        s = Sust()
+        q = {"uid": "loop_x:05_02:015:v2:3"}
+        self.assertFalse(AblacaoV3._sustentar_um(s, q))          # 1ª execução: falha registrada
+        self.assertFalse(s._arq_sust(q["uid"]).exists())
+        self.assertTrue(AblacaoV3._sustentar_um(s, q))           # 2ª: persistente, gravada e fora do banco
+        self.assertEqual(read_json(s._arq_sust(q["uid"]))["status"], "resposta_invalida")
+        self.assertFalse(list((s.saida / "falhas").glob("*.json")))
+        arq = self.tmp / "f.json"
+        atomic_json(arq, {"mensagem": "tempo esgotado"})
+        self.assertFalse(persistente(arq, CallFailed("x (validacao): y")))   # a anterior não era de validação
+        self.assertFalse(persistente(arq, CallFailed("tempo esgotado")))
+
     def test_validacao_da_decisao(self):
         from pipeline.qa_research.experimento_ab.verificacao_v3 import texto_gabarito, validar_decisao
         it = lambda r, *s: {"resposta": r, "sinonimos": list(s)}  # noqa: E731
