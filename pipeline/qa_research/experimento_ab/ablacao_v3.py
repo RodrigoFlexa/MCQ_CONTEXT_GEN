@@ -120,12 +120,14 @@ def _rng(*p) -> random.Random:
 
 def persistente(arq_falha: Path, exc: Exception) -> bool:
     """A mesma unidade já falhou numa execução anterior porque o modelo devolveu uma resposta que não passa na
-    validação (por exemplo, trecho não literal), e falhou de novo agora: repetir não adianta. Quem chama grava a
-    unidade como "resposta_invalida" (fica fora, como um bloqueio do provedor) para não travar a etapa."""
-    if "(validacao)" not in str(exc) or not arq_falha.exists():
+    validação (por exemplo, trecho não literal) ou que foi truncada, e falhou de novo agora pelo mesmo tipo de
+    problema: repetir não adianta. Quem chama grava a unidade como "resposta_invalida" (fica fora, como um bloqueio
+    do provedor) para não travar a etapa. Falhas de rede ou do provedor não entram: essas se resolvem repetindo."""
+    tipos = ("(validacao)", "(truncada)")
+    if not any(t in str(exc) for t in tipos) or not arq_falha.exists():
         return False
     try:
-        return "(validacao)" in str(read_json(arq_falha))
+        return any(t in str(read_json(arq_falha)) for t in tipos)
     except Exception:  # noqa: BLE001
         return False
 

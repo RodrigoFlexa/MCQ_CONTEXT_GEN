@@ -116,11 +116,12 @@ espaco_ok() {
     fi
 }
 
-rodar() {   # rodar <rótulo> <comando python...>; status 2 = falhas isoladas -> tenta de novo
+rodar() {   # rodar <rótulo> <comando python...>; status 2 = falhas isoladas -> tenta de novo (até 10 vezes: cada
+            # tentativa avança, e a unidade que falha de novo por resposta inválida sai do caminho na seguinte)
     local rotulo="$1"; shift
     local st=0
     espaco_ok || return 3
-    for t in 1 2 3; do
+    for t in $(seq 1 10); do
         echo "[$(date +%H:%M:%S)] $rotulo (tentativa $t; C: com $(livre_c_gb) GB livres)"
         # vigia: encerra o processo se o C: ficar abaixo do mínimo durante a execução (o Python segue em primeiro
         # plano, então Ctrl+C continua funcionando)
