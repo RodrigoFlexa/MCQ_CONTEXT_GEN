@@ -417,8 +417,8 @@ def main(argv=None) -> int:
         etapas = list(padrao) if a.etapas == ap.get_default("etapas") else [e for e in a.etapas.split(",") if e]
         rodadas = a.rodadas if a.rodadas is not None else (RODADAS_VERIF if verif else RODADAS)
         amostra = a.calibracao if verif else None
-        if amostra:
-            etapas, rodadas = ["verificar"], 1
+        if amostra:                  # montar regrava o dataset.jsonl (fora do git) sem chamar modelos
+            etapas, rodadas = ["montar", "verificar"], 1
         with _trava(exp, "final_v3"):        # lê a deduplicação da geração: não roda junto com ela
             try:
                 st = BancoV3(workers=a.workers, judge_workers=a.judge_workers, exp=exp,
