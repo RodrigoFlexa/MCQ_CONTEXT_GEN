@@ -85,6 +85,9 @@ CHAVES_REVISAO = {"respostas", "gabarito_especifico", "gabarito_unico", "depende
 # Fica só no servidor: caches, uma resposta e um julgamento por arquivo, uma revisão por arquivo (as revisões vão ao
 # GitHub consolidadas em revisoes.jsonl).
 GITIGNORE = """.local/
+questoes.jsonl
+contextos.jsonl
+dataset.jsonl
 chamadas/
 falhas/
 avaliacao/respostas/
