@@ -202,6 +202,8 @@ def main(argv=None) -> int:
     ap.add_argument("--docs-simultaneos", type=int, default=6, help="v23-completo: documentos gerados ao mesmo tempo")
     ap.add_argument("--palavras", type=int, default=20, help="limite: palavras máximas na resposta dos modelos")
     ap.add_argument("--amostra", type=int, default=300, help="limite: questões na amostra estratificada")
+    ap.add_argument("--calibracao", type=int, default=None,
+                    help="verificacao-v3: refina só N questões sorteadas, para calibrar o rigor (VERIFICACAO.md)")
     ap.add_argument("--avaliacao", type=Path, help="painel: pasta de avaliação (padrão: avaliacao/<braço>)")
     ap.add_argument("--visitas", type=int, default=None,
                     help="final-v3: teto de visitas por bloco foco, fecha antes ao saturar (padrão 10; loops: 6 nos "
@@ -414,13 +416,17 @@ def main(argv=None) -> int:
         padrao = ETAPAS_VERIF if verif else ETAPAS
         etapas = list(padrao) if a.etapas == ap.get_default("etapas") else [e for e in a.etapas.split(",") if e]
         rodadas = a.rodadas if a.rodadas is not None else (RODADAS_VERIF if verif else RODADAS)
+        amostra = a.calibracao if verif else None
+        if amostra:
+            etapas, rodadas = ["verificar"], 1
         with _trava(exp, "final_v3"):        # lê a deduplicação da geração: não roda junto com ela
             try:
-                st = BancoV3(workers=a.workers, judge_workers=a.judge_workers, exp=exp).executar(etapas, rodadas=rodadas)
+                st = BancoV3(workers=a.workers, judge_workers=a.judge_workers, exp=exp,
+                             amostra=amostra).executar(etapas, rodadas=rodadas)
             except ValueError as exc:
                 raise SystemExit(f"[{a.comando}] {exc}") from exc
         print(f"[{a.comando}] {'concluído' if st == 0 else 'incompleto; repita o mesmo comando'}: "
-              f"{C.relativo(SAIDA_B3 / 'BANCO.md')}")
+              f"{C.relativo(SAIDA_B3 / ('VERIFICACAO.md' if amostra else 'BANCO.md'))}")
         return st
     if a.comando == "banco":
         from .banco import Banco, SAIDA as SAIDA_BANCO

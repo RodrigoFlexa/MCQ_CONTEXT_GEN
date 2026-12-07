@@ -47,6 +47,7 @@
 #                        revisão de unicidade de todas e substituição do reprovado (--rodadas 3)
 #                        (petroquest_banco_v3/BANCO.md e banco.jsonl)
 #   completo3            final3 -> reparo3 -> banco3 -> loops3 -> reparo3 -> banco3, em sequência
+#   verif3amostra        calibração do refinamento final: 200 questões sorteadas, só a decisão (VERIFICACAO.md)
 #   verif3               verificação final do banco v3 (depois do completo3): respostas alternativas sem gabarito,
 #                        busca nos corpora técnicos, decisão (manter, aceitar até 3 respostas, reescrever,
 #                        descartar), reescritas de volta à avaliação e à revisão, rejulgamento (--rodadas 4)
@@ -168,7 +169,7 @@ set -o pipefail
 case "$etapa" in
     plano)
         "$py" -m pipeline.qa_research.experimento_ab plano "${comuns[@]}"; exit $? ;;
-    tudo|calibracao|geracao|avaliacao|comparacao|sustentacao|saturacao|v22|v23|painel|antigo|final|limite|completo|v23c|conceitos|variada|final2|tipos|rubrica|banco|ablacao|ablacao3|ablacao3retro|final3|atalho3|reparo3|loops3|banco3|completo3|verif3|externos) ;;
+    tudo|calibracao|geracao|avaliacao|comparacao|sustentacao|saturacao|v22|v23|painel|antigo|final|limite|completo|v23c|conceitos|variada|final2|tipos|rubrica|banco|ablacao|ablacao3|ablacao3retro|final3|atalho3|reparo3|loops3|banco3|completo3|verif3|verif3amostra|externos) ;;
     *) echo "Etapa desconhecida: $etapa"; exit 1 ;;
 esac
 
@@ -270,6 +271,9 @@ if [[ "$etapa" == "completo3" ]]; then
     rodar "conserto das reprovadas dos loops" final-v3-loops --loops reparo --workers 24 || fim_erro reparo3
     rodar "banco final v3 com os loops (só as novas são pagas)" banco-v3 --workers 16 || fim_erro banco3
 fi
+if [[ "$etapa" == "verif3amostra" ]]; then
+    rodar "calibração do refinamento final (200 questões)" verificacao-v3 --calibracao 200 --workers 16 || fim_erro verif3amostra
+fi
 if [[ "$etapa" == "verif3" ]]; then
     # 3 chamadas por questão (alternativas, decisão, juiz) e busca local nos índices; reescritas pagam auditor,
     # sustentação, avaliação e revisão; retomável e incremental
@@ -311,6 +315,9 @@ elif [[ "$etapa" == "final3" || "$etapa" == "loops3" || "$etapa" == "reparo3" ]]
     echo "  cat pipeline/qa_research/relatorios/geracao_final_v3/BANCO.md"
     echo "  cat pipeline/qa_research/relatorios/geracao_final_v3/LOOPS.md"
     echo "  bash pipeline/qa_research/enviar_resultados.sh pipeline/qa_research/relatorios/geracao_final_v3 \"Resultados: geração final v3 ($etapa)\""
+elif [[ "$etapa" == "verif3amostra" ]]; then
+    echo "  cat pipeline/qa_research/relatorios/petroquest_banco_v3/VERIFICACAO.md"
+    echo "  bash pipeline/qa_research/enviar_resultados.sh pipeline/qa_research/relatorios/petroquest_banco_v3 \"Resultados: calibração do refinamento final\""
 elif [[ "$etapa" == "verif3" ]]; then
     echo "  cat pipeline/qa_research/relatorios/petroquest_banco_v3/BANCO.md"
     echo "  bash pipeline/qa_research/enviar_resultados.sh pipeline/qa_research/relatorios/petroquest_banco_v3 \"Resultados: verificação final do banco v3\""

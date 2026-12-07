@@ -187,6 +187,18 @@ mais fáceis:
 4. **rejulgamento** (`prompts/juiz_aceitas.md`): as respostas dos 5 modelos, com e sem contexto, são julgadas de novo
    contra o gabarito final, e a dificuldade do banco passa a usar esses vereditos.
 
+A decisão é também o refinamento final da qualidade. O especialista avalia sete critérios (correção técnica,
+unicidade, especificidade, autocontenção, suficiência, não trivialidade e clareza) como `ok`, `ajustado` ou `falha`,
+pode reformular o gabarito para o nome técnico concreto do mesmo elemento e escreve uma explicação limpa, sem rótulos
+de bloco nem menção ao documento. Com `manter` ou `aceitar` nenhum critério fica em falha. A postura é exigente com
+erro técnico e generosa com a forma: a ordem de preferência é manter (com ajustes) > aceitar > reescrever >
+descartar, e o prompt lista o que não é motivo de descarte (dificuldade, alternativa genérica, premissa ausente). Os
+registros guardam a versão dos prompts: mudar um prompt refaz as decisões na execução seguinte.
+
+Calibração do rigor antes da rodada completa: `bash pipeline/qa_research/rodar_experimento_ab.sh verif3amostra`
+(`verificacao-v3 --calibracao 200`) refina 200 questões sorteadas (sempre as mesmas) e grava `VERIFICACAO.md`
+(decisões, critérios, exemplos de cada decisão) e `verificacao.jsonl`.
+
 Cada questão do banco ganha `gabarito` (`{"modo", "itens": [{"resposta", "sinonimos"}]}`), `verificacao` (decisão,
 gabarito, apoio externo, motivo e fontes usadas) e, se for o caso, `reescrita_de`. `verificacao.jsonl` guarda os
 registros sem o texto das fontes; as pastas `verificacao/`, `reescritas/` e `rejulgamento/` ficam fora do git. Três

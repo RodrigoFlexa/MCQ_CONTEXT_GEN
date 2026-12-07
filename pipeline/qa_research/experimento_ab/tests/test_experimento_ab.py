@@ -2294,6 +2294,7 @@ class BancoV3Tests(unittest.TestCase):
         """Respostas alternativas, fontes externas, decisão (manter, aceitar, reescrever, descartar), resgate de R5,
         reescrita de volta ao auditor, à sustentação, à avaliação e à revisão, e rejulgamento contra o gabarito final."""
         from pipeline.qa_research.experimento_ab.banco_v3 import ETAPAS_VERIF, BancoV3, Leitor
+        from pipeline.qa_research.experimento_ab.verificacao_v3 import CRITERIOS
 
         teste = self
 
@@ -2331,21 +2332,26 @@ class BancoV3Tests(unittest.TestCase):
                 e = json.loads(user)
                 self.entradas.append(e)
                 p, g = e["pergunta"], e["gabarito"]
-                base = {"gabarito": "correto", "apoio_externo": "confirma", "fontes": ["S1"], "alternativas": [],
-                        "gabarito_final": None, "reescrita": None, "motivo": "m"}
+                cr = {c: "ok" for c in CRITERIOS}
+                base = {"criterios": cr, "gabarito": "correto", "apoio_externo": "confirma", "fontes": ["S1"],
+                        "alternativas": [], "gabarito_final": None, "explicacao_final": None, "reescrita": None,
+                        "motivo": "m"}
                 item = lambda r, *s: {"resposta": r, "sinonimos": list(s)}  # noqa: E731
                 if p == teste.r5:
                     d = {**base, "decisao": "aceitar", "alternativas": [{"resposta": "Outra coisa",
                                                                          "classe": "valida_diferente"}],
-                         "gabarito_final": {"modo": "qualquer", "itens": [item(g, "sinônimo"), item("Outra coisa")]}}
+                         "gabarito_final": {"modo": "qualquer", "itens": [item(g, "sinônimo"), item("Outra coisa")]},
+                         "explicacao_final": "Explicação limpa."}
                 elif p == teste.reescrever:
-                    d = {**base, "decisao": "reescrever", "reescrita": {
+                    d = {**base, "decisao": "reescrever", "criterios": {**cr, "especificidade": "falha"}, "reescrita": {
                         "pergunta": "Qual elo reescrito, com a condição que separa as respostas, explica o caso?",
                         "resposta": "Elo reescrito.", "explicacao": "e", "resposta_padrao": "p", "por_que_nao": "q"}}
                 elif p == teste.descartar:
                     d = {**base, "gabarito": "incorreto", "apoio_externo": "contradiz", "decisao": "descartar"}
                 else:
-                    d = {**base, "decisao": "manter", "gabarito_final": {"modo": "qualquer", "itens": [item(g, "sin")]}}
+                    d = {**base, "decisao": "manter", "criterios": {**cr, "especificidade": "ajustado"},
+                         "gabarito_final": {"modo": "qualquer", "itens": [item("Nome técnico concreto", g)]},
+                         "explicacao_final": "Por que o nome técnico responde."}
                 validate(d)
                 return d
 
@@ -2445,6 +2451,16 @@ class BancoV3Tests(unittest.TestCase):
         self.assertEqual(v["no_banco"]["resgatadas_da_poda_r5"], 1)
         self.assertEqual(v["decisoes"]["descartar"], 1)
         self.assertIn("## Verificação final", (b.saida / "BANCO.md").read_text())
+        xm = next(x for x in banco.values() if x["verificacao"] and x["verificacao"]["decisao"] == "manter")
+        self.assertEqual(xm["resposta"], "Nome técnico concreto")         # gabarito reformulado
+        self.assertTrue(xm["resposta_original"])
+        self.assertEqual(xm["explicacao"], "Por que o nome técnico responde.")
+        self.assertEqual(xm["verificacao"]["criterios"]["especificidade"], "ajustado")
+        md = (b.saida / "VERIFICACAO.md").read_text()
+        self.assertIn("| especificidade |", md)
+        self.assertIn("Gabaritos reformulados", md)
+        e0 = next(e for e in dec.entradas if e["pergunta"] == self.descartar)
+        self.assertIn("respostas_com_documento", e0)
         ver = C.linhas(b.saida / "verificacao.jsonl")
         self.assertTrue(all("texto" not in f for r in ver for f in r["fontes"]))
         self.assertIn("verificacao/", (b.saida / ".gitignore").read_text())
@@ -2454,6 +2470,17 @@ class BancoV3Tests(unittest.TestCase):
         self.assertEqual(b.rejulgar(), 0)
         self.assertEqual((len(alt.entradas), len(dec.entradas), len(jz.entradas)), antes)
         self.assertIn("verificar", ETAPAS_VERIF)
+        # calibração: prompts novos refazem os registros; com amostra, só N questões sorteadas (sempre as mesmas)
+        b2 = BancoV3(self.saida, self.tmp / "banco3", leitor=lt, cliente_unicidade=rev, exp=self.exp, workers=2,
+                     clientes_verif={"alternativas": alt, "decisao": dec, "juiz": jz}, acervo=ac, amostra=2, **SILENCIO)
+        n_dec = len(dec.entradas)
+        with mock.patch.object(type(b2.verif), "versao", lambda self: "nova"):
+            self.assertGreater(len(b2.a_verificar()), 2)
+            self.assertEqual(b2.verificar(), 0)
+            self.assertEqual(len(dec.entradas), n_dec + 2)
+            self.assertEqual(b2.verificar(), 0)                 # amostra completa: nada mais
+            self.assertEqual(len(dec.entradas), n_dec + 2)
+            self.assertEqual(len(b2.verif.registros()), 2)
 
     def test_falha_de_validacao_persistente_nao_trava(self):
         """A mesma unidade com resposta inválida em duas execuções seguidas vira "resposta_invalida" e sai do caminho;
@@ -2484,10 +2511,13 @@ class BancoV3Tests(unittest.TestCase):
     def test_validacao_da_decisao(self):
         from pipeline.qa_research.experimento_ab.verificacao_v3 import texto_gabarito, validar_decisao
         it = lambda r, *s: {"resposta": r, "sinonimos": list(s)}  # noqa: E731
-        base = {"gabarito": "correto", "apoio_externo": "confirma", "fontes": [], "alternativas": [],
-                "reescrita": None, "motivo": "m"}
+        from pipeline.qa_research.experimento_ab.verificacao_v3 import CRITERIOS
+        cr = {c: "ok" for c in CRITERIOS}
+        base = {"criterios": cr, "gabarito": "correto", "apoio_externo": "confirma", "fontes": [], "alternativas": [],
+                "reescrita": None, "explicacao_final": None, "motivo": "m"}
         ok = {**base, "decisao": "aceitar", "gabarito_final": {"modo": "qualquer", "itens": [
-            it("Stress Joint", "junta de transição de rigidez"), it("Bend Stiffener")]}}
+            it("Stress Joint", "junta de transição de rigidez"), it("Bend Stiffener")]},
+            "explicacao_final": "Os dois controlam a curvatura no topo."}
         validar_decisao(ok, True, "Flex Joint")
         self.assertEqual(texto_gabarito(ok["gabarito_final"]),
                          "Qualquer um de: Stress Joint (ou junta de transição de rigidez); Bend Stiffener")
@@ -2495,9 +2525,15 @@ class BancoV3Tests(unittest.TestCase):
             {**ok, "gabarito_final": {"modo": "qualquer", "itens": [it("a"), it("b"), it("c"), it("d")]}},  # > 3
             {**ok, "gabarito_final": {"modo": "todas", "itens": [it("a")]}},          # "todas" com 1 item
             {**ok, "gabarito": "incorreto"},                                           # incorreto não é aceito
-            {**base, "decisao": "manter", "gabarito_final": {"modo": "qualquer", "itens": [it("a"), it("b")]}},
+            {**ok, "decisao": "manter", "gabarito_final": {"modo": "qualquer", "itens": [it("a"), it("b")]}},
+            {**ok, "criterios": {**cr, "unicidade": "falha"}},                       # falha com aceitar
+            {**ok, "explicacao_final": "Como o bloco A2 afirma, é isso."},           # rótulo de bloco
+            {**ok, "explicacao_final": None},                                          # sem explicação
+            {**ok, "gabarito_final": {"modo": "qualquer", "itens": [it(" ".join(["x"] * 13))]}},  # gabarito longo
+            {**ok, "criterios": {**cr, "clareza": "talvez"}},
             {**base, "decisao": "reescrever", "gabarito_final": None, "reescrita": None},
-            {**base, "decisao": "descartar", "gabarito_final": ok["gabarito_final"]}]
+            {**base, "decisao": "descartar", "gabarito_final": ok["gabarito_final"]},
+            {**base, "decisao": "descartar", "explicacao_final": "x"}]
         for d in ruins:
             with self.assertRaises(ValueError):
                 validar_decisao(d, True, "Flex Joint")
@@ -2507,8 +2543,8 @@ class BancoV3Tests(unittest.TestCase):
         with self.assertRaises(ValueError):           # reescrita de uma reescrita
             validar_decisao({**base, "decisao": "reescrever", "gabarito_final": None, "reescrita": {
                 k: "x" for k in ("pergunta", "resposta", "explicacao", "resposta_padrao", "por_que_nao")}}, False)
-        validar_decisao({**base, "decisao": "manter", "gabarito_final": {"modo": "todas", "itens": [it("a"), it("b")]}},
-                        True)
+        validar_decisao({**ok, "decisao": "manter", "gabarito_final": {"modo": "todas", "itens": [it("a"), it("b")]},
+                         "criterios": {**cr, "especificidade": "ajustado"}}, True)
 
     def test_calibracao_do_atalho(self):
         from pipeline.qa_research.experimento_ab import atalho_v3 as A

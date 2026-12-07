@@ -45,6 +45,13 @@ MAX_ITENS = 3
 DECISOES = ("manter", "aceitar", "reescrever", "descartar")
 CLASSES = ("equivalente", "valida_diferente", "incorreta")
 CONDICOES = ("closed_book", "open_book")
+CRITERIOS = ("correcao_tecnica", "unicidade", "especificidade", "autocontencao", "suficiencia", "nao_trivialidade",
+             "clareza")
+NIVEIS = ("ok", "ajustado", "falha")
+MAX_PALAVRAS_ITEM = 12
+MAX_PALAVRAS_EXPLICACAO = 90
+ROTULO_BLOCO = __import__("re").compile(r"\b([A-H]\d{1,2}|F[12]|B\d{1,3})\b|\b(o|do|no) (documento|texto|trecho citado)\b",
+                                        __import__("re").I)
 INDICES = C.ROOT / "dataset" / "indices_refino"
 
 
@@ -73,6 +80,8 @@ def validar_gabarito(g, resposta_padrao: str | None = None) -> None:
         if not isinstance(it, dict) or set(it) != {"resposta", "sinonimos"} or not str(it["resposta"]).strip() \
                 or not isinstance(it["sinonimos"], list):
             raise ValueError("cada item tem resposta e sinonimos (lista)")
+        if len(str(it["resposta"]).split()) > MAX_PALAVRAS_ITEM:
+            raise ValueError(f"cada resposta do gabarito_final tem até {MAX_PALAVRAS_ITEM} palavras")
     if resposta_padrao:
         alvo = _norm(resposta_padrao)
         if any(_norm(x) == alvo for it in its for x in [it["resposta"], *it["sinonimos"]]):
@@ -80,9 +89,13 @@ def validar_gabarito(g, resposta_padrao: str | None = None) -> None:
 
 
 def validar_decisao(d: dict, pode_reescrever: bool, resposta_padrao: str | None = None) -> None:
-    chaves = {"gabarito", "apoio_externo", "fontes", "alternativas", "decisao", "gabarito_final", "reescrita", "motivo"}
+    chaves = {"criterios", "gabarito", "apoio_externo", "fontes", "alternativas", "decisao", "gabarito_final",
+              "explicacao_final", "reescrita", "motivo"}
     if not isinstance(d, dict) or set(d) != chaves:
         raise ValueError(f"use exatamente as chaves {sorted(chaves)}")
+    cr = d["criterios"]
+    if not isinstance(cr, dict) or set(cr) != set(CRITERIOS) or any(v not in NIVEIS for v in cr.values()):
+        raise ValueError(f"criterios: as chaves {', '.join(CRITERIOS)}, cada uma ok, ajustado ou falha")
     if d["gabarito"] not in ("correto", "discutivel", "incorreto"):
         raise ValueError("gabarito: correto, discutivel ou incorreto")
     if d["apoio_externo"] not in ("confirma", "contradiz", "sem_evidencia") or not isinstance(d["fontes"], list):
@@ -99,8 +112,15 @@ def validar_decisao(d: dict, pode_reescrever: bool, resposta_padrao: str | None 
         validar_gabarito(d["gabarito_final"], resposta_padrao)
         if d["decisao"] == "manter" and d["gabarito_final"]["modo"] == "qualquer" and len(d["gabarito_final"]["itens"]) > 1:
             raise ValueError("manter tem um item; mais de um item é aceitar")
-    elif d["gabarito_final"] is not None:
-        raise ValueError("gabarito_final é null quando a decisão é reescrever ou descartar")
+        if "falha" in cr.values():
+            raise ValueError("com manter ou aceitar nenhum critério fica em falha: corrija, reescreva ou descarte")
+        e = d["explicacao_final"]
+        if not isinstance(e, str) or not e.strip() or len(e.split()) > MAX_PALAVRAS_EXPLICACAO:
+            raise ValueError(f"explicacao_final: texto de até {MAX_PALAVRAS_EXPLICACAO} palavras")
+        if ROTULO_BLOCO.search(e):
+            raise ValueError("explicacao_final não cita documento, texto nem rótulos de bloco (A1, F1, B2...)")
+    elif d["gabarito_final"] is not None or d["explicacao_final"] is not None:
+        raise ValueError("gabarito_final e explicacao_final são null quando a decisão é reescrever ou descartar")
     if d["decisao"] == "reescrever":
         r = d["reescrita"]
         if not isinstance(r, dict) or set(r) != {"pergunta", "resposta", "explicacao", "resposta_padrao", "por_que_nao"} \
@@ -179,17 +199,31 @@ class Verificador:
         self.b.progress(f"[{etapa}] {uid}: {type(exc).__name__}: {str(exc)[:200]}", flush=True)
         return False
 
+    def versao(self) -> str:
+        """Muda quando os prompts da verificação mudam: os registros de outra versão são refeitos (calibração)."""
+        return C.sha([C.prompt("verif_alternativas"), C.prompt("verif_decisao")])[:16]
+
     def registro(self, uid: str) -> dict | None:
         a = self._arq(self.pasta, uid)
-        return read_json(a) if a.exists() else None
+        r = read_json(a) if a.exists() else None
+        return r if r and r.get("versao", self.versao()) == self.versao() else None
 
     def decisao(self, uid: str) -> dict | None:
         r = self.registro(uid)
         return r["decisao"] if r and r.get("status") == "verificada" else None
 
+    def registros(self) -> list[dict]:
+        """Os registros da versão atual dos prompts."""
+        v = self.versao()
+        return [r for r in (read_json(p) for p in sorted(self.pasta.glob("*.json"))) if r and r.get("versao", v) == v]
+
     def reescrita(self, uid: str) -> dict | None:
         a = self._arq(self.pasta_reescritas, uid)
-        return read_json(a) if a.exists() else None
+        r = read_json(a) if a.exists() else None
+        d = self.decisao(uid)
+        if not r or not d or not d.get("reescrita"):
+            return None
+        return r if {k: r["questao"].get(k) for k in d["reescrita"]} == d["reescrita"] else None
 
     def rejulgamento(self, uid: str, gab: dict) -> dict | None:
         a = self._arq(self.pasta_juiz, uid)
@@ -204,9 +238,10 @@ class Verificador:
         return [{"id": p["id"], "colecao": p.get("collection"), "titulo": p.get("title"), "url": p.get("url"),
                  "texto": " ".join(str(p["texto"]).split())[:1500]} for p in escolhidas]
 
-    def verificar_um(self, q: dict, respostas_modelos: list[str], revisao: dict | None, pode_reescrever: bool) -> bool:
+    def verificar_um(self, q: dict, respostas_modelos: list[str], revisao: dict | None, pode_reescrever: bool,
+                     respostas_com_documento: list[str] | None = None) -> bool:
         arq = self._arq(self.pasta, q["uid"])
-        if arq.exists():
+        if self.registro(q["uid"]):
             return True
         try:
             alt = self.cliente("alternativas").json(
@@ -218,6 +253,7 @@ class Verificador:
                        "documento": q["contexto_tecnico"],
                        "respostas_propostas": [r["resposta"] for r in alt["respostas"]],
                        "respostas_dos_modelos": sorted({r for r in respostas_modelos if r}),
+                       "respostas_com_documento": sorted({r for r in respostas_com_documento or [] if r}) or None,
                        "fontes_externas": fontes, "pode_reescrever": pode_reescrever}
             if revisao:
                 entrada["revisao_anterior"] = revisao.get("justificativa")
@@ -226,7 +262,7 @@ class Verificador:
                                                       ensure_ascii=False),
                 tag="verif_decisao", max_tokens=12000, item=q["item"],
                 validate=lambda d: validar_decisao(d, pode_reescrever, q.get("resposta_padrao")))
-            rec = {"uid": q["uid"], "status": "verificada", "alternativas_propostas": alt["respostas"],
+            rec = {"uid": q["uid"], "versao": self.versao(), "status": "verificada", "alternativas_propostas": alt["respostas"],
                    "consultas": alt["consultas"], "fontes": fontes, "decisao": d}
         except Exception as exc:  # noqa: BLE001
             if _filtrado(exc):
@@ -244,9 +280,9 @@ class Verificador:
     def reescrever(self, q: dict, d: dict) -> bool:
         """A reescrita passa pelo auditor v23 e pela sustentação, como qualquer questão gerada."""
         arq = self._arq(self.pasta_reescritas, q["uid"])
-        if arq.exists():
-            return True
         r = d["reescrita"]
+        if arq.exists() and {k: read_json(arq)["questao"].get(k) for k in r} == r:
+            return True
         nova = {**q, **r, "uid": f"verif:{q['uid']}", "reescrita_de": q["uid"]}
         lt = self.b.leitor
         bs = lt.todos[q["item"]]

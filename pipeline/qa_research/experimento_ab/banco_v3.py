@@ -161,7 +161,8 @@ class Leitor(GeracaoFinalV3):
 class BancoV3:
     def __init__(self, origem: Path = ORIGEM, saida: Path = SAIDA, *, docs: Path = DOCS_FINAIS, exp: Path = C.EXPERIMENTO,
                  workers: int = 8, judge_workers: int = 2, clientes: dict | None = None, cliente_unicidade=None,
-                 leitor=None, clientes_verif: dict | None = None, acervo=None, progress=print):
+                 leitor=None, clientes_verif: dict | None = None, acervo=None, amostra: int | None = None,
+                 progress=print):
         from .verificacao_v3 import Verificador
         self.origem, self.saida, self.docs, self.exp = Path(origem), Path(saida), Path(docs), Path(exp)
         self.workers, self.judge_workers, self.progress = max(1, int(workers)), int(judge_workers), progress
@@ -169,6 +170,7 @@ class BancoV3:
         self.saida.mkdir(parents=True, exist_ok=True)
         (self.saida / ".gitignore").write_text(GITIGNORE, encoding="utf-8")
         self.verif = Verificador(self, clientes_verif, acervo)
+        self.amostra = amostra      # calibração: verifica só N questões sorteadas (sem rejulgar nem montar o banco)
 
     @property
     def leitor(self) -> Leitor:
@@ -400,12 +402,16 @@ class BancoV3:
     def verificar(self) -> int:
         vs = self.vereditos()
         fila = self.a_verificar()
+        if self.amostra:            # sorteio fixo (pelo hash do uid): a amostra é a mesma a cada execução
+            feitas = len(self.verif.registros())
+            fila = sorted(fila, key=lambda x: C.sha(x[0]["uid"]))[:max(0, self.amostra - feitas)]
         self.progress(f"[banco v3] verificação: {len(fila)} questões a verificar", flush=True)
 
         def um(x):
             q, rev, pode = x
-            resp = [r.get("resposta_closed_book") for r in vs.get(q["uid"], {}).values()]
-            return self.verif.verificar_um(q, resp, rev, pode)
+            v = vs.get(q["uid"], {}).values()
+            return self.verif.verificar_um(q, [r.get("resposta_closed_book") for r in v], rev, pode,
+                                           [r.get("resposta_open_book") for r in v])
 
         ok = 0
         with ThreadPoolExecutor(max_workers=self.workers) as pool:
@@ -413,7 +419,31 @@ class BancoV3:
                 ok += r
                 if k % 200 == 0:
                     self.progress(f"[banco v3] verificação {k}/{len(fila)}", flush=True)
+        self.gravar_verificacao()
         return len(fila) - ok
+
+    def gravar_verificacao(self) -> None:
+        """verificacao.jsonl (os registros sem o texto das fontes; as pastas ficam fora do git) e VERIFICACAO.md (as
+        decisões, os critérios de qualidade e exemplos de cada decisão), para acompanhar e calibrar o refinamento."""
+        if not self.verif.pasta.exists():
+            return
+        regs = self.verif.registros()
+        rws = {r["uid"]: rw for r in regs if (rw := self.verif.reescrita(r["uid"]))}
+        C.gravar_jsonl(self.saida / "verificacao.jsonl", [
+            {**{k: r.get(k) for k in ("uid", "status", "alternativas_propostas", "consultas", "decisao")},
+             "fontes": [{k: f.get(k) for k in ("id", "colecao", "titulo", "url")} for f in r.get("fontes", [])],
+             "reescrita": {k: rws[r["uid"]].get(k) for k in ("status", "motivo", "auditoria", "sustentacao")}
+             if r["uid"] in rws else None}
+            for r in regs])
+        (self.saida / "VERIFICACAO.md").write_text(markdown_verificacao(regs, rws, self.questoes_por_uid()),
+                                                   encoding="utf-8")
+
+    def questoes_por_uid(self) -> dict:
+        out = {q["uid"]: q for q in C.linhas(self.saida / "dataset.jsonl")} \
+            if (self.saida / "dataset.jsonl").exists() else {}
+        if (self.saida / "poda.jsonl").exists():
+            out.update({p["uid"]: {**p, **out.get(p["uid"], {})} for p in C.linhas(self.saida / "poda.jsonl")})
+        return out
 
     def gabarito(self, uid: str) -> dict | None:
         """O gabarito final da verificação (respostas aceitas, sinônimos e modo), quando a questão foi mantida ou
@@ -514,9 +544,12 @@ class BancoV3:
             dv = ver.get("decisao") if ver else None
             banco.append({"uid": u, "item": q["item"], "area": temas[q["item"]]["area"], "tema": temas[q["item"]]["tema"],
                           "tipo": q["tipo"], "cenario": q.get("cenario"), "pergunta": q["pergunta"],
-                          "resposta": q["resposta"], "gabarito": gab or {"modo": "qualquer", "itens": [
+                          "resposta": gab["itens"][0]["resposta"] if gab else q["resposta"],
+                          "resposta_original": q["resposta"] if gab and gab["itens"][0]["resposta"] != q["resposta"]
+                          else None,
+                          "gabarito": gab or {"modo": "qualquer", "itens": [
                               {"resposta": q["resposta"], "sinonimos": []}]},
-                          "explicacao": q.get("explicacao"),
+                          "explicacao": (dv or {}).get("explicacao_final") or q.get("explicacao"),
                           "resposta_padrao": q.get("resposta_padrao"), "por_que_nao": q.get("por_que_nao"),
                           "fonte": q["fonte"], "composicao": q.get("composicao", "simples"),
                           "origem_uid": q.get("origem_uid"), "grupo": q["grupo"], "tamanho_grupo": q["tamanho_grupo"],
@@ -524,6 +557,7 @@ class BancoV3:
                                               for b in q["blocos_contexto"]],
                           "evidencia": ev.get(u), "reescrita_de": q.get("reescrita_de"),
                           "verificacao": {"status": ver.get("status"), "gabarito": dv["gabarito"],
+                                          "criterios": dv.get("criterios"),
                                           "apoio_externo": dv["apoio_externo"], "decisao": dv["decisao"],
                                           "motivo": dv["motivo"],
                                           "fontes": [{k: f.get(k) for k in ("id", "colecao", "titulo", "url")}
@@ -540,15 +574,8 @@ class BancoV3:
                                                      for b in banco])
         C.gravar_jsonl(self.saida / "revisoes.jsonl", [read_json(p) for p in sorted((self.saida / "unicidade").glob("*.json"))
                                                        if p.name != "config.json"])
-        if verificando:               # registros sem o texto das fontes (as pastas ficam fora do git)
-            rws = {r["uid_origem"]: r for r in (read_json(p) for p in sorted(self.verif.pasta_reescritas.glob("*.json")))
-                   if r}
-            C.gravar_jsonl(self.saida / "verificacao.jsonl", [
-                {**{k: r.get(k) for k in ("uid", "status", "alternativas_propostas", "consultas", "decisao")},
-                 "fontes": [{k: f.get(k) for k in ("id", "colecao", "titulo", "url")} for f in r.get("fontes", [])],
-                 "reescrita": {k: rws[r["uid"]].get(k) for k in ("status", "motivo", "auditoria", "sustentacao")}
-                 if r["uid"] in rws else None}
-                for r in (read_json(p) for p in sorted(self.verif.pasta.glob("*.json"))) if r])
+        if verificando:
+            self.gravar_verificacao()
         res = self.resumo(banco, poda, sem_revisao, len(novas_podas), corrigidas, temas)
         res["sem_verificacao"] = sem_verificacao
         res["provisorio"] = res["provisorio"] or bool(sem_verificacao)
@@ -560,9 +587,9 @@ class BancoV3:
         return res
 
     def resumo_verificacao(self, banco: list[dict]) -> dict:
-        regs = [r for r in (read_json(p) for p in sorted(self.verif.pasta.glob("*.json"))) if r]
+        regs = self.verif.registros()
         ds = [r["decisao"] for r in regs if r.get("status") == "verificada"]
-        rws = [r for r in (read_json(p) for p in sorted(self.verif.pasta_reescritas.glob("*.json"))) if r]
+        rws = [rw for r in regs if (rw := self.verif.reescrita(r["uid"]))]
         return {"verificadas": len(regs), "bloqueadas": sum(r.get("status") != "verificada" for r in regs),
                 "decisoes": dict(Counter(d["decisao"] for d in ds)), "gabarito": dict(Counter(d["gabarito"] for d in ds)),
                 "apoio_externo": dict(Counter(d["apoio_externo"] for d in ds)),
@@ -653,6 +680,51 @@ class BancoV3:
 
 NOMES = {"gpt-4-1-mini": "GPT-4.1 Mini", "gpt-4-1": "GPT-4.1", "gpt-5-mini": "GPT-5 mini", "gpt-5": "GPT-5",
          "gpt-5-4": "GPT-5.4 (referência)"}
+
+
+def markdown_verificacao(regs: list[dict], rws: dict, qs: dict, por_decisao: int = 6) -> str:
+    """Relatório do refinamento final: decisões, critérios de qualidade e exemplos de cada decisão."""
+    from .verificacao_v3 import CRITERIOS, texto_gabarito
+    ok = [r for r in regs if r.get("status") == "verificada"]
+    ds = [r["decisao"] for r in ok]
+    n = max(len(ds), 1)
+    pct = lambda k: f"{100 * k / n:.1f}%"  # noqa: E731
+    out = ["# Refinamento final do banco v3", "",
+           f"Questões verificadas: {len(ok)}; sem decisão (filtro do provedor ou resposta inválida): "
+           f"{len(regs) - len(ok)}.", "", "## Decisões", "", "| Decisão | Questões | % |", "|---|---|---|"]
+    for k, v in Counter(d["decisao"] for d in ds).most_common():
+        out.append(f"| {k} | {v} | {pct(v)} |")
+    out += ["", f"Gabarito: {dict(Counter(d['gabarito'] for d in ds))}. Fontes externas: "
+            f"{dict(Counter(d['apoio_externo'] for d in ds))}.", "",
+            f"Reescritas: {sum(r['status'] == 'aprovada' for r in rws.values())} aprovadas pelo auditor e pela "
+            f"sustentação, {sum(r['status'] != 'aprovada' for r in rws.values())} reprovadas.", "",
+            "## Critérios de qualidade", "", "| Critério | ok | ajustado | falha |", "|---|---|---|---|"]
+    for c in CRITERIOS:
+        cc = Counter((d.get("criterios") or {}).get(c) for d in ds)
+        out.append(f"| {c} | {cc['ok']} | {cc['ajustado']} | {cc['falha']} |")
+    trocados = [r for r in ok if r["decisao"]["decisao"] in ("manter", "aceitar")
+                and r["decisao"]["gabarito_final"]["itens"][0]["resposta"] != (qs.get(r["uid"]) or {}).get("resposta")]
+    out += ["", f"Gabaritos reformulados (manter ou aceitar com outra redação): {len(trocados)}.", "",
+            "## Exemplos", ""]
+    for dec in ("manter", "aceitar", "reescrever", "descartar"):
+        xs = [r for r in ok if r["decisao"]["decisao"] == dec][:por_decisao]
+        if not xs:
+            continue
+        out += [f"### {dec}", ""]
+        for r in xs:
+            q, d = qs.get(r["uid"]) or {}, r["decisao"]
+            falhas = [c for c, v in (d.get("criterios") or {}).items() if v != "ok"]
+            out.append(f"- **{q.get('pergunta', r['uid'])}**")
+            out.append(f"  - gabarito: {q.get('resposta', '?')}"
+                       + (f" → {texto_gabarito(d['gabarito_final'])}" if d.get("gabarito_final") else ""))
+            if dec == "reescrever" and d.get("reescrita"):
+                rw = rws.get(r["uid"]) or {}
+                out.append(f"  - reescrita ({rw.get('status', 'pendente')}): {d['reescrita']['pergunta']} → "
+                           f"{d['reescrita']['resposta']}")
+            out.append(f"  - {d['gabarito']}; critérios ajustados ou em falha: {', '.join(falhas) or 'nenhum'}; "
+                       f"{d['motivo']}")
+        out.append("")
+    return "\n".join(out) + "\n"
 
 
 def markdown(r: dict) -> str:
