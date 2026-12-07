@@ -1,45 +1,45 @@
 # Acurácia dos modelos sem contexto
 
-Atualizado em 2026-11-25T21:14:37.737711+00:00. Questões prontas: 8918 em 40 tópicos. Juiz: `gpt-5-4-petrobras:medium`. GPT-4.1 Nano/Mini/Full, sem effort; até 100 palavras. Juiz GPT-5.4 medium; braços open/closed-book.
+Atualizado em 2026-12-03T05:21:55.288459+00:00. Questões prontas: 14840 em 40 tópicos. Juiz: `gpt-5-4-petrobras:medium`. GPT-4.1 Nano/Mini/Full, sem effort; até 100 palavras. Juiz GPT-5.4 medium; braços open/closed-book.
 Acurácia = % de respostas corretas; "com parcial" conta a parcial como meio acerto.
 
 ## Geral
 
 | Modelo | julgadas | acurácia (%) | com parcial (%) | corretas | parciais |
 |---|---|---|---|---|---|
-| gpt-5-4 | 8912 | **90.7** | 93.4 | 8086 | 481 |
-| gpt-5 | 8914 | **87.8** | 90.9 | 7830 | 551 |
-| gpt-5-mini | 8917 | **75.3** | 80.7 | 6717 | 952 |
-| gpt-4-1 | 8917 | **73.6** | 80.0 | 6564 | 1135 |
-| gpt-4-1-mini | 8917 | **62.0** | 70.0 | 5530 | 1418 |
+| gpt-5-4 | 14834 | **90.5** | 93.3 | 13419 | 854 |
+| gpt-5 | 14836 | **87.1** | 90.6 | 12926 | 1024 |
+| gpt-5-mini | 14826 | **73.4** | 79.5 | 10876 | 1822 |
+| gpt-4-1 | 14840 | **71.3** | 78.6 | 10577 | 2183 |
+| gpt-4-1-mini | 14833 | **57.9** | 67.3 | 8581 | 2798 |
 
 ## Por tipo de questão (acurácia %, julgadas entre parênteses)
 
 | Tipo | questões | gpt-4-1-mini | gpt-4-1 | gpt-5-mini | gpt-5 | gpt-5-4 |
 |---|---|---|---|---|---|---|
-| conceito | 354 | 68.4 (354) | 81.1 (354) | 82.8 (354) | 91.0 (354) | 91.0 (354) |
-| mecanismo | 784 | 69.8 (784) | 80.6 (784) | 82.0 (784) | 92.2 (784) | 93.8 (784) |
-| consequencia | 380 | 61.1 (380) | 71.6 (380) | 79.2 (380) | 88.2 (380) | 92.4 (380) |
-| diagnostico | 1214 | 66.8 (1214) | 79.2 (1214) | 81.9 (1214) | 92.5 (1214) | 96.2 (1213) |
-| decisao | 2956 | 61.6 (2955) | 74.7 (2955) | 75.8 (2955) | 88.8 (2952) | 91.6 (2954) |
-| procedimento | 3230 | 58.1 (3230) | 68.2 (3230) | 69.6 (3230) | 83.7 (3230) | 86.9 (3227) |
+| conceito | 1730 | 63.0 (1728) | 75.6 (1730) | 79.1 (1728) | 90.9 (1730) | 91.7 (1729) |
+| mecanismo | 2268 | 60.2 (2264) | 74.0 (2268) | 77.4 (2262) | 89.6 (2266) | 93.5 (2267) |
+| consequencia | 2228 | 54.3 (2227) | 68.3 (2228) | 70.1 (2222) | 83.2 (2228) | 88.2 (2228) |
+| diagnostico | 3072 | 54.6 (3072) | 70.9 (3072) | 73.8 (3072) | 89.3 (3071) | 93.0 (3071) |
+| decisao | 2690 | 60.3 (2690) | 73.2 (2690) | 73.6 (2690) | 87.5 (2689) | 90.8 (2689) |
+| procedimento | 2852 | 56.8 (2852) | 67.4 (2852) | 68.5 (2852) | 83.3 (2852) | 86.0 (2850) |
 
 ## Por composição (acurácia %)
 
 | Composição | gpt-4-1-mini | gpt-4-1 | gpt-5-mini | gpt-5 | gpt-5-4 |
 |---|---|---|---|---|---|
-| simples | 62.0 (8917) | 73.6 (8917) | 75.3 (8917) | 87.8 (8914) | 90.7 (8912) |
-| composta | - (0) | - (0) | - (0) | - (0) | - (0) |
+| simples | 58.2 (14233) | 71.6 (14240) | 73.7 (14226) | 87.5 (14237) | 90.7 (14234) |
+| composta | 49.8 (600) | 64.0 (600) | 66.0 (600) | 78.8 (599) | 85.8 (600) |
 
 ## Cobertura
 
 | Modelo | Total | Com nota | Sem nota | Cobertura (%) |
 |---|---:|---:|---:|---:|
-| gpt-4-1-mini | 8918 | 8917 | 1 | 100.0 |
-| gpt-4-1 | 8918 | 8917 | 1 | 100.0 |
-| gpt-5-mini | 8918 | 8917 | 1 | 100.0 |
-| gpt-5 | 8918 | 8914 | 4 | 100.0 |
-| gpt-5-4 | 8918 | 8912 | 6 | 99.9 |
+| gpt-4-1-mini | 14840 | 14833 | 7 | 100.0 |
+| gpt-4-1 | 14840 | 14840 | 0 | 100.0 |
+| gpt-5-mini | 14840 | 14826 | 14 | 99.9 |
+| gpt-5 | 14840 | 14836 | 4 | 100.0 |
+| gpt-5-4 | 14840 | 14834 | 6 | 100.0 |
 
 Bloqueios terminais sem nota; excluídos da acurácia, reportados na cobertura.
 
@@ -47,13 +47,13 @@ Bloqueios terminais sem nota; excluídos da acurácia, reportados na cobertura.
 
 | Condição | Modelo | Com nota | Corretas | Parciais | Incorretas | Sem nota | Acurácia (%) |
 |---|---|---:|---:|---:|---:|---:|---:|
-| closed_book | gpt-4-1-mini | 4458 | 1839 | 1082 | 1537 | 1 | 41.25 |
-| closed_book | gpt-4-1 | 4458 | 2526 | 890 | 1042 | 1 | 56.66 |
-| closed_book | gpt-5-mini | 4458 | 2766 | 685 | 1007 | 1 | 62.05 |
-| closed_book | gpt-5 | 4456 | 3475 | 478 | 503 | 3 | 77.98 |
-| closed_book | gpt-5-4 | 4453 | 3665 | 450 | 338 | 6 | 82.30 |
-| open_book | gpt-4-1-mini | 4459 | 3691 | 336 | 432 | 0 | 82.78 |
-| open_book | gpt-4-1 | 4459 | 4038 | 245 | 176 | 0 | 90.56 |
-| open_book | gpt-5-mini | 4459 | 3951 | 267 | 241 | 0 | 88.61 |
-| open_book | gpt-5 | 4458 | 4355 | 73 | 30 | 1 | 97.69 |
-| open_book | gpt-5-4 | 4459 | 4421 | 31 | 7 | 0 | 99.15 |
+| closed_book | gpt-4-1-mini | 7415 | 2922 | 1926 | 2567 | 5 | 39.41 |
+| closed_book | gpt-4-1 | 7420 | 4120 | 1613 | 1687 | 0 | 55.53 |
+| closed_book | gpt-5-mini | 7416 | 4518 | 1258 | 1640 | 4 | 60.92 |
+| closed_book | gpt-5 | 7419 | 5770 | 848 | 801 | 1 | 77.77 |
+| closed_book | gpt-5-4 | 7414 | 6116 | 765 | 533 | 6 | 82.49 |
+| open_book | gpt-4-1-mini | 7418 | 5659 | 872 | 887 | 2 | 76.29 |
+| open_book | gpt-4-1 | 7420 | 6457 | 570 | 393 | 0 | 87.02 |
+| open_book | gpt-5-mini | 7410 | 6358 | 564 | 488 | 10 | 85.80 |
+| open_book | gpt-5 | 7417 | 7156 | 176 | 85 | 3 | 96.48 |
+| open_book | gpt-5-4 | 7420 | 7303 | 89 | 28 | 0 | 98.42 |
