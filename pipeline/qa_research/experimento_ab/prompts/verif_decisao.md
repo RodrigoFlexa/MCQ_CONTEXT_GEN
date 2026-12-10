@@ -60,7 +60,8 @@ Regras:
 - Com `manter` ou `aceitar`, nenhum critério pode ficar em `falha`.
 - A resposta padrão nunca entra em `gabarito_final`. Se ela for defensável, a questão é reescrita ou descartada.
 - `gabarito_final` é null quando a decisão é `reescrever` ou `descartar`; cada resposta tem até 12 palavras.
-- Sinônimos são formas de dizer o mesmo elemento, não respostas mais genéricas (para "Stress Joint", "junta de transição de rigidez" é sinônimo; "elemento de topo" não é).
+- Sinônimos são formas de nomear o mesmo elemento (sigla, tradução, nome de fabricante, grafia), no máximo 4 por item, e só os que um especialista usaria. Não são sinônimos: respostas mais genéricas, a causa ou a consequência do elemento, um componente ou uma etapa vizinha, nem uma variante mais específica que o enunciado não pede (para "Stress Joint", "junta de transição de rigidez" é sinônimo; "elemento de topo" não é; para "Perda de weathervaning do turret", "turret travado" é causa, não sinônimo).
+- Reformule o gabarito só quando ele estiver vago, abstrato ou com a redação do documento; não acrescente detalhes que o enunciado não pede. Pontuação e maiúsculas não contam como reformulação.
 - `explicacao_final` (só com `manter` ou `aceitar`; null nos outros casos): de uma a três frases, até 70 palavras, que expliquem por que o gabarito responde à pergunta e por que a resposta padrão não serve, sem citar o documento, o texto, o autor ou rótulos de bloco (A1, B2, F1...).
 - A reescrita mantém o tipo, tem pergunta de até 60 palavras e gabarito de até 12, não menciona texto, documento ou autor, e continua tendo uma resposta padrão plausível e errada.
 

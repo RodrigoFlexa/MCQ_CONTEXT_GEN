@@ -49,6 +49,7 @@ CRITERIOS = ("correcao_tecnica", "unicidade", "especificidade", "autocontencao",
              "clareza")
 NIVEIS = ("ok", "ajustado", "falha")
 MAX_PALAVRAS_ITEM = 12
+MAX_SINONIMOS = 4
 MAX_PALAVRAS_EXPLICACAO = 90
 ROTULO_BLOCO = __import__("re").compile(r"\b([A-H]\d{1,2}|F[12]|B\d{1,3})\b|\b(o|do|no) (documento|texto|trecho citado)\b",
                                         __import__("re").I)
@@ -80,6 +81,8 @@ def validar_gabarito(g, resposta_padrao: str | None = None) -> None:
         if not isinstance(it, dict) or set(it) != {"resposta", "sinonimos"} or not str(it["resposta"]).strip() \
                 or not isinstance(it["sinonimos"], list):
             raise ValueError("cada item tem resposta e sinonimos (lista)")
+        if len(it["sinonimos"]) > MAX_SINONIMOS:
+            raise ValueError(f"no máximo {MAX_SINONIMOS} sinônimos por item: só os nomes do mesmo elemento")
         if len(str(it["resposta"]).split()) > MAX_PALAVRAS_ITEM:
             raise ValueError(f"cada resposta do gabarito_final tem até {MAX_PALAVRAS_ITEM} palavras")
     if resposta_padrao:
@@ -122,14 +125,19 @@ def validar_decisao(d: dict, pode_reescrever: bool, resposta_padrao: str | None 
     elif d["gabarito_final"] is not None or d["explicacao_final"] is not None:
         raise ValueError("gabarito_final e explicacao_final são null quando a decisão é reescrever ou descartar")
     if d["decisao"] == "reescrever":
-        r = d["reescrita"]
-        if not isinstance(r, dict) or set(r) != {"pergunta", "resposta", "explicacao", "resposta_padrao", "por_que_nao"} \
-                or not all(isinstance(v, str) and v.strip() for v in r.values()):
-            raise ValueError("reescrita: pergunta, resposta, explicacao, resposta_padrao e por_que_nao")
+        validar_reescrita(d["reescrita"])
     elif d["reescrita"] is not None:
         raise ValueError("reescrita é null quando a decisão não é reescrever")
     if not isinstance(d["motivo"], str) or not d["motivo"].strip():
         raise ValueError("motivo deve ser um texto")
+
+
+def validar_reescrita(r) -> None:
+    if not isinstance(r, dict) or set(r) != {"pergunta", "resposta", "explicacao", "resposta_padrao", "por_que_nao"} \
+            or not all(isinstance(v, str) and v.strip() for v in r.values()):
+        raise ValueError("reescrita: pergunta, resposta, explicacao, resposta_padrao e por_que_nao")
+    if len(r["pergunta"].split()) > 70 or len(r["resposta"].split()) > MAX_PALAVRAS_ITEM + 3:
+        raise ValueError(f"reescrita: pergunta de até 60 palavras e gabarito de até {MAX_PALAVRAS_ITEM}")
 
 
 def validar_juiz(d: dict, ids: list[str]) -> None:
@@ -201,7 +209,7 @@ class Verificador:
 
     def versao(self) -> str:
         """Muda quando os prompts da verificação mudam: os registros de outra versão são refeitos (calibração)."""
-        return C.sha([C.prompt("verif_alternativas"), C.prompt("verif_decisao")])[:16]
+        return C.sha([C.prompt("verif_alternativas"), C.prompt("verif_decisao"), C.prompt("verif_reescrita")])[:16]
 
     def registro(self, uid: str) -> dict | None:
         a = self._arq(self.pasta, uid)
@@ -223,7 +231,7 @@ class Verificador:
         d = self.decisao(uid)
         if not r or not d or not d.get("reescrita"):
             return None
-        return r if {k: r["questao"].get(k) for k in d["reescrita"]} == d["reescrita"] else None
+        return r if r.get("reescrita_decisao") == d["reescrita"] else None
 
     def rejulgamento(self, uid: str, gab: dict) -> dict | None:
         a = self._arq(self.pasta_juiz, uid)
@@ -281,14 +289,53 @@ class Verificador:
         """A reescrita passa pelo auditor v23 e pela sustentação, como qualquer questão gerada."""
         arq = self._arq(self.pasta_reescritas, q["uid"])
         r = d["reescrita"]
-        if arq.exists() and {k: read_json(arq)["questao"].get(k) for k in r} == r:
+        if arq.exists() and (read_json(arq) or {}).get("reescrita_decisao") == r:
             return True
-        nova = {**q, **r, "uid": f"verif:{q['uid']}", "reescrita_de": q["uid"]}
         lt = self.b.leitor
         bs = lt.todos[q["item"]]
         ctx = [{"id": b["id"], "titulo": f"{bs[b['indice_documento']]['titulo_capitulo']} / "
                                          f"{bs[b['indice_documento']]['subtitulo']}", "texto": b["texto"]}
                for b in q["blocos_contexto"]]
+        tentativas = []
+        nova = {**q, **r, "uid": f"verif:{q['uid']}", "reescrita_de": q["uid"]}
+        res = self._auditar(q, nova, ctx)
+        if res is None:
+            return False
+        tentativas.append(res)
+        aud = res["auditoria"]
+        if not res["ok"] and aud.get("motivo") not in ("bloqueio", None) and not aud.get("aprovada"):
+            # segunda tentativa: corrige a reescrita com a objeção do auditor (atalho, fora da fonte...)
+            try:
+                r2 = self.cliente("decisao").json(
+                    C.prompt("verif_reescrita"),
+                    json.dumps({"tipo": q.get("tipo"), "pergunta_original": q["pergunta"],
+                                "gabarito_original": q["resposta"], "motivo_da_reescrita": d["motivo"],
+                                "primeira_reescrita": r,
+                                "objecao_do_auditor": {k: aud.get(k) for k in ("motivo", "justificativa")},
+                                "documento": lt._blocos_txt(ctx)}, ensure_ascii=False),
+                    tag="verif_reescrita", max_tokens=6000, item=q["item"], validate=validar_reescrita)
+            except Exception as exc:  # noqa: BLE001
+                if not _filtrado(exc) and not self._falhou("reescrita2", q["uid"], exc):
+                    return False
+                r2 = None
+            if r2:
+                res2 = self._auditar(q, {**q, **r2, "uid": f"verif:{q['uid']}", "reescrita_de": q["uid"]}, ctx)
+                if res2 is None:
+                    return False
+                tentativas.append(res2)
+        fim = next((t for t in tentativas if t["ok"]), tentativas[-1])
+        atomic_json(arq, {"uid_origem": q["uid"], "status": "aprovada" if fim["ok"] else "reprovada",
+                          "motivo": fim["motivo"], "auditoria": fim["auditoria"], "sustentacao": fim["sustentacao"],
+                          "evidencias": fim["evidencias"], "questao": fim["questao"], "tentativas": len(tentativas),
+                          "reescrita_decisao": r,
+                          "anteriores": [{k: t[k] for k in ("motivo", "auditoria")} | {"pergunta": t["questao"]["pergunta"],
+                                                                                    "resposta": t["questao"]["resposta"]}
+                                         for t in tentativas if t is not fim]})
+        return True
+
+    def _auditar(self, q: dict, nova: dict, ctx: list[dict]) -> dict | None:
+        """Auditor v23 e sustentação de uma reescrita; None se a chamada falhou (repetir depois)."""
+        lt = self.b.leitor
         tipo = q.get("tipo") if q.get("tipo") in TIPOS else "nao_declarado"
         try:
             a = lt.cliente("auditoria").json(
@@ -306,8 +353,8 @@ class Verificador:
                 ds = lt.chamar_sustentacao(nova)
                 sust, evid = resumo_faithfulness(ds)["status"], evidencias(ds)
         except Exception as exc:  # noqa: BLE001
-            if not _filtrado(exc) and not self._falhou("reescrita", q["uid"], exc):
-                return False
+            if not _filtrado(exc) and not self._falhou("reescrita", nova["uid"], exc):
+                return None
             aud, curta, sust, evid = ({"aprovada": False, "motivo": "bloqueio",
                                        "justificativa": "filtro de conteúdo" if _filtrado(exc)
                                        else "resposta inválida em execuções seguidas"}, True, None, None)
@@ -315,10 +362,8 @@ class Verificador:
         motivo = ("aprovada" if ok else f"auditor: {aud.get('motivo')} ({aud.get('justificativa', '')[:200]})"
                   if not aud["aprovada"] else "gabarito com mais de 20 palavras" if not curta
                   else f"sustentação: {sust}")
-        atomic_json(arq, {"uid_origem": q["uid"], "status": "aprovada" if ok else "reprovada", "motivo": motivo,
-                          "auditoria": {k: aud.get(k) for k in ("aprovada", "motivo", "falhas", "justificativa")},
-                          "sustentacao": sust, "evidencias": evid, "questao": nova})
-        return True
+        return {"ok": ok, "motivo": motivo, "sustentacao": sust, "evidencias": evid, "questao": nova,
+                "auditoria": {k: aud.get(k) for k in ("aprovada", "motivo", "falhas", "justificativa")}}
 
     # 4: rejulgamento das respostas dos modelos contra o gabarito final
     def rejulgar_um(self, q: dict, gab: dict, pares: dict) -> bool:

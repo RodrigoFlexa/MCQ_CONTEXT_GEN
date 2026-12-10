@@ -2508,6 +2508,53 @@ class BancoV3Tests(unittest.TestCase):
         self.assertFalse(persistente(arq, CallFailed("x (validacao): y")))   # a anterior não era de validação
         self.assertFalse(persistente(arq, CallFailed("tempo esgotado")))
 
+    def test_segunda_tentativa_da_reescrita(self):
+        """Reescrita reprovada pelo auditor ganha uma segunda versão com a objeção; a aprovada vale."""
+        from types import SimpleNamespace
+        from pipeline.qa_research.experimento_ab.verificacao_v3 import Verificador
+
+        class Dec:
+            def __init__(self):
+                self.tags = []
+
+            def json(self, system, user, tag="", max_tokens=0, validate=None, item=None):
+                self.tags.append(tag)
+                e = json.loads(user)
+                assert e["objecao_do_auditor"]["motivo"] == "atalho"
+                d = {"pergunta": "Versão dois?", "resposta": "Elo.", "explicacao": "e", "resposta_padrao": "p",
+                     "por_que_nao": "q"}
+                validate(d)
+                return d
+
+        lt = SimpleNamespace(todos={"01_01": [{"titulo_capitulo": "c", "subtitulo": "s"}]},
+                             _blocos_txt=lambda ctx: "A1: texto")
+        b = SimpleNamespace(saida=self.tmp / "b", leitor=lt, progress=lambda *a, **k: None)
+        dec = Dec()
+        v = Verificador(b, {"decisao": dec}, acervo=None)
+        chamadas = []
+
+        def auditar(q, nova, ctx):
+            chamadas.append(nova["pergunta"])
+            ok = nova["pergunta"] == "Versão dois?"
+            return {"ok": ok, "motivo": "aprovada" if ok else "auditor: atalho (entrega)", "sustentacao": None,
+                    "evidencias": None, "questao": nova,
+                    "auditoria": {"aprovada": ok, "motivo": "nenhum" if ok else "atalho", "falhas": [],
+                                  "justificativa": "entrega"}}
+
+        v._auditar = auditar
+        q = {"uid": "c:01_01:001:v1:1", "item": "01_01", "tipo": "mecanismo", "pergunta": "Original?",
+             "resposta": "Elo.", "blocos_contexto": [{"id": "A1", "indice_documento": 0, "texto": "t"}]}
+        r1 = {"pergunta": "Versão um?", "resposta": "Elo.", "explicacao": "e", "resposta_padrao": "p", "por_que_nao": "q"}
+        self.assertTrue(v.reescrever(q, {"reescrita": r1, "motivo": "outra resposta"}))
+        rec = read_json(v._arq(v.pasta_reescritas, q["uid"]))
+        self.assertEqual(chamadas, ["Versão um?", "Versão dois?"])
+        self.assertEqual(dec.tags, ["verif_reescrita"])
+        self.assertEqual((rec["status"], rec["tentativas"], rec["questao"]["pergunta"]), ("aprovada", 2, "Versão dois?"))
+        self.assertEqual(rec["reescrita_decisao"], r1)
+        self.assertEqual(rec["anteriores"][0]["pergunta"], "Versão um?")
+        self.assertTrue(v.reescrever(q, {"reescrita": r1, "motivo": "outra resposta"}))   # retomada sem custo
+        self.assertEqual(len(chamadas), 2)
+
     def test_validacao_da_decisao(self):
         from pipeline.qa_research.experimento_ab.verificacao_v3 import texto_gabarito, validar_decisao
         it = lambda r, *s: {"resposta": r, "sinonimos": list(s)}  # noqa: E731

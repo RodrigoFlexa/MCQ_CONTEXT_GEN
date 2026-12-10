@@ -384,7 +384,8 @@ class BancoV3:
                                                "blocos_contexto": q["blocos_contexto"]}
         out = []
         for u, q in [*rep.items(), *completas.items()]:
-            if self.verif.registro(u) or not any(vs.get(u, {}).get(m) for m in REVISADOS):
+            # as podadas saem do pares.csv (que só tem os representantes atuais): as respostas ficam nos arquivos
+            if self.verif.registro(u) or (u in rep and not any(vs.get(u, {}).get(m) for m in REVISADOS)):
                 continue
             rev = read_json(self._arq_u(u)) if self._arq_u(u).exists() else None
             if not rev or rev.get("status") != "revisada":
@@ -410,8 +411,9 @@ class BancoV3:
         def um(x):
             q, rev, pode = x
             v = vs.get(q["uid"], {}).values()
-            return self.verif.verificar_um(q, [r.get("resposta_closed_book") for r in v], rev, pode,
-                                           [r.get("resposta_open_book") for r in v])
+            fech = [r.get("resposta_closed_book") for r in v] or self.respostas_arquivadas(q["uid"], "closed_book")
+            aberto = [r.get("resposta_open_book") for r in v] or self.respostas_arquivadas(q["uid"], "open_book")
+            return self.verif.verificar_um(q, fech, rev, pode, aberto)
 
         ok = 0
         with ThreadPoolExecutor(max_workers=self.workers) as pool:
@@ -421,6 +423,17 @@ class BancoV3:
                     self.progress(f"[banco v3] verificação {k}/{len(fila)}", flush=True)
         self.gravar_verificacao()
         return len(fila) - ok
+
+    def respostas_arquivadas(self, uid: str, cond: str) -> list[str]:
+        """Respostas dos modelos guardadas pela avaliação (para as questões que já saíram do pares.csv)."""
+        from .verificacao_v3 import _nome_arq
+        out = []
+        for d in sorted((self.saida / "avaliacao" / "respostas").glob("*")):
+            arq = d / f"{_nome_arq(f'{cond}:{uid}')}.json"
+            r = read_json(arq) if arq.exists() else None
+            if r and isinstance(r.get("resposta"), str):
+                out.append(r["resposta"])
+        return out
 
     def gravar_verificacao(self) -> None:
         """verificacao.jsonl (os registros sem o texto das fontes; as pastas ficam fora do git) e VERIFICACAO.md (as
