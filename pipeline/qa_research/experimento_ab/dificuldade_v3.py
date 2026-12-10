@@ -29,6 +29,7 @@ from pipeline.inventario.textutil import atomic_json, read_json
 
 from . import comum as C
 from .banco import SAIDA as BANCO
+from pipeline.qa_research.geracao_tipos.rodadas import _nome_arq
 
 MODELO = "gpt-5-4-petrobras:low"
 PROMPT = "dificuldade_v3"
@@ -102,6 +103,8 @@ class DificuldadeV3:
         nome = f"dificuldade_{VERSAO}" + (f"_amostra{self.amostra}" if self.amostra else "")
         self.saida = self.banco / nome
         self.modelo, self.workers, self.progress = modelo, max(1, int(workers)), progress
+        # banco v1: arquivos por id (PQB-...); outros bancos (v3) por uid, estável quando o banco é remontado
+        self.chave = "id" if self.banco.resolve() == Path(BANCO).resolve() else "uid"
         self._cliente = cliente
 
     def cliente(self):
@@ -125,7 +128,7 @@ class DificuldadeV3:
         return escolha
 
     def _arq(self, qid: str) -> Path:
-        return self.saida / "classificacoes" / f"{qid}.json"
+        return self.saida / "classificacoes" / f"{_nome_arq(qid) if self.chave == 'uid' else qid}.json"
 
     def classificar(self) -> int:
         qs = self.questoes()
@@ -140,7 +143,7 @@ class DificuldadeV3:
             atomic_json(self.saida / "config.json", cfg)
             (self.saida / "classificacoes").mkdir(parents=True, exist_ok=True)
             (self.saida / "falhas").mkdir(exist_ok=True)
-            faltam = [q for q in qs if not self._arq(q["id"]).exists()]
+            faltam = [q for q in qs if not self._arq(q[self.chave]).exists()]
             self.progress(f"[dificuldade_v3] {len(qs) - len(faltam)}/{len(qs)} já classificadas; "
                           f"{len(faltam)} a classificar", flush=True)
 
@@ -149,17 +152,17 @@ class DificuldadeV3:
                     d = self.cliente().json(sistema, entrada(q), tag="dificuldade_v3", max_tokens=4000,
                                             item=q["item"], validate=validar)
                     soma = sum(d[k] for k in DIMENSOES)
-                    rec = {"id": q["id"], **{k: d[k] for k in DIMENSOES}, "soma": soma,
+                    rec = {"id": q[self.chave], **{k: d[k] for k in DIMENSOES}, "soma": soma,
                            "nivel_dimensoes": nivel_soma(soma), "nivel_profissional": d["nivel_profissional"],
                            "justificativa": d["justificativa"], "status": "classificada"}
                 except Exception as exc:  # noqa: BLE001 - uma questão não para as outras
                     if _filtrado(exc):
-                        rec = {"id": q["id"], "status": "bloqueio_provedor"}
+                        rec = {"id": q[self.chave], "status": "bloqueio_provedor"}
                     else:
                         atomic_json(self.saida / "falhas" / f"{q['id']}.json",
-                                    {"id": q["id"], "erro": f"{type(exc).__name__}: {exc}"[:1500]})
+                                    {"id": q[self.chave], "erro": f"{type(exc).__name__}: {exc}"[:1500]})
                         return False
-                atomic_json(self._arq(q["id"]), rec)
+                atomic_json(self._arq(q[self.chave]), rec)
                 return True
 
             feitos = 0
@@ -175,7 +178,7 @@ class DificuldadeV3:
             return falhas
 
     def relatorio(self) -> dict:
-        qs = {q["id"]: q for q in self.questoes()}
+        qs = {q[self.chave]: q for q in self.questoes()}
         rs = [r for i in qs if (p := self._arq(i)).exists() for r in [read_json(p)] if r.get("status") == "classificada"]
         n = len(rs)
         pct = lambda c, t: round(100 * c / t, 1) if t else None  # noqa: E731
@@ -275,9 +278,11 @@ def main(argv=None) -> int:
     ap.add_argument("--amostra", type=int, default=0, help="amostra estratificada por tipo (0 = banco inteiro)")
     ap.add_argument("--workers", type=int, default=12)
     ap.add_argument("--modelo", default=MODELO)
+    ap.add_argument("--banco", default=str(BANCO), help="pasta do banco (padrão: banco v1; banco v3: "
+                    "pipeline/qa_research/relatorios/petroquest_banco_v3)")
     ap.add_argument("--so-relatorio", action="store_true", help="refaz só o relatório, sem chamadas")
     a = ap.parse_args(argv)
-    d = DificuldadeV3(amostra=a.amostra, modelo=a.modelo, workers=a.workers)
+    d = DificuldadeV3(Path(a.banco), amostra=a.amostra, modelo=a.modelo, workers=a.workers)
     falhas = 0 if a.so_relatorio else d.classificar()
     r = d.relatorio()
     print(f"[dificuldade_v3] {r['n']}/{r['de']} classificadas. Relatório: {C.relativo(d.saida / 'DIFICULDADE_V3.md')}",

@@ -2673,3 +2673,31 @@ class ExternosTests(unittest.TestCase):
         self.assertEqual(extrair('```json\n{"resposta": "Golpe de aríete"}\n```'), ("Golpe de aríete", "json"))
         self.assertEqual(extrair('Claro! {"resposta": "Hidrato"} pronto')[1], "extraida")
         self.assertEqual(extrair("Hidrato de metano"), ("Hidrato de metano", "texto"))
+
+    def test_metricas_journal_dificuldade_e_divisao(self):
+        from pipeline.qa_research.experimento_ab import metricas_journal as J
+        def q(uid, sc, item="01_01", tipo="conceito", texto="Pergunta"):
+            return {"id": uid, "uid": uid, "item": item, "tipo": tipo, "fonte": uid.split(":")[0],
+                    "pergunta": texto, "resposta": "Resposta", "dificuldade": {"sem_contexto": sc}}
+        todas = dict.fromkeys(J.PAINEL, "correta")
+        self.assertEqual(J.nivel(q("a:01_01:000:v1:1", todas))[0], "facil")
+        self.assertEqual(J.nivel(q("a:01_01:000:v1:1", {**todas, "gpt-5": "parcial", "gpt-4-1": "incorreta"}))[0],
+                         "media")                                           # p = 0,5; parcial conta como erro
+        self.assertEqual(J.nivel(q("a:01_01:000:v1:1", {"gpt-5": "correta", "gpt-4-1": "parcial",
+                                                       "gpt-5-mini": "incorreta", "gpt-4-1-mini": ""}))[1], 1 / 3)
+                                                                            # veredito ausente sai do denominador
+        self.assertEqual(J._foco("loop_composta:02_01:009x012:v3:1"), ["02_01:9", "02_01:12"])
+        qs = []
+        for k in range(40):
+            qs.append({**q(f"a:01_{k % 4:02d}:{k:03d}:v1:1", todas, item=f"01_{k % 4:02d}",
+                           texto=f"Pergunta distinta número {k} sobre o sistema {k * 7}"), "nivel": "facil"})
+        qs.append({**q("b:01_00:000:v2:1", todas, texto="Outra pergunta do mesmo bloco"), "nivel": "facil"})
+        qs.append({**q("loop_composta:01_00:000x004:v1:1", todas, texto="Composta dos blocos zero e quatro"),
+                   "nivel": "facil"})
+        d = J.dividir(qs)
+        mesmo = {d["split"][u] for u in ("a:01_00:000:v1:1", "b:01_00:000:v2:1", "loop_composta:01_00:000x004:v1:1",
+                                         "a:01_00:004:v1:1")}
+        self.assertEqual(len(mesmo), 1)                                     # mesmo bloco foco: mesmo conjunto
+        self.assertEqual(sum(d["tamanho"].values()), len(qs))
+        self.assertEqual(J.referencias({"resposta": "A", "gabarito": {"itens": [{"resposta": "A", "sinonimos": ["B"]}]}}),
+                         ["A", "B"])
