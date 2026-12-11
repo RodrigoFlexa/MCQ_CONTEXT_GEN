@@ -1,101 +1,123 @@
 # Refinamento final do banco v3
 
-Questões verificadas: 200; sem decisão (filtro do provedor ou resposta inválida): 0.
+Questões verificadas: 8789; sem decisão (filtro do provedor ou resposta inválida): 7.
 
 ## Decisões
 
 | Decisão | Questões | % |
 |---|---|---|
-| manter | 183 | 91.5% |
-| reescrever | 10 | 5.0% |
-| aceitar | 7 | 3.5% |
+| manter | 7081 | 80.6% |
+| reescrever | 901 | 10.3% |
+| aceitar | 799 | 9.1% |
+| descartar | 8 | 0.1% |
 
-Gabarito: {'correto': 193, 'discutivel': 7}. Fontes externas: {'sem_evidencia': 107, 'confirma': 93}.
+Gabarito: {'correto': 8284, 'discutivel': 498, 'incorreto': 7}. Fontes externas: {'sem_evidencia': 4710, 'confirma': 4049, 'contradiz': 30}.
 
-Reescritas: 1 aprovadas pelo auditor e pela sustentação, 9 reprovadas.
+Reescritas: 439 aprovadas pelo auditor e pela sustentação, 462 reprovadas.
 
 ## Critérios de qualidade
 
 | Critério | ok | ajustado | falha |
 |---|---|---|---|
-| correcao_tecnica | 148 | 52 | 0 |
-| unicidade | 169 | 21 | 10 |
-| especificidade | 83 | 114 | 3 |
-| autocontencao | 199 | 0 | 1 |
-| suficiencia | 188 | 2 | 10 |
-| nao_trivialidade | 200 | 0 | 0 |
-| clareza | 182 | 9 | 9 |
+| correcao_tecnica | 6629 | 2109 | 51 |
+| unicidade | 6434 | 1460 | 895 |
+| especificidade | 4056 | 4629 | 104 |
+| autocontencao | 8663 | 22 | 104 |
+| suficiencia | 7831 | 221 | 737 |
+| nao_trivialidade | 8787 | 0 | 2 |
+| clareza | 7239 | 753 | 797 |
 
-Gabaritos reformulados (manter ou aceitar com outra redação): 183.
+Gabaritos reformulados (manter ou aceitar com outra redação): 7335.
 
 ## Exemplos
 
 ### manter
 
-- **Após intervenção de automação, a totalização oficial passou a divergir, sem mudança compatível em vazão indicada, pressão, temperatura ou qualidade do fluido. Para localizar uma alteração silenciosa no cálculo oficial, que registro específico do próprio sistema deve ser consultado primeiro?**
-  - gabarito: Trilha de auditoria do computador de vazão. → Trilha de auditoria do computador de vazão (ou Audit trail do flow computer, Registro de mudanças de configuração do computador de vazão, Registro de auditoria do computador de vazão, Log de eventos de configuração do computador de vazão)
-  - correto; critérios ajustados ou em falha: nenhum; A pergunta é autônoma e aponta de forma suficientemente fechada para o registro que evidencia alterações silenciosas no processamento metrológico: a trilha de auditoria do computador de vazão. As respostas centradas em software ou logs genéricos de automação são mais amplas que o elemento pedido e não identificam o registro metrológico específico.
-- **Ao elevar a captação num trem sem SRU e sem anormalidade no controle principal de sólidos, a pressão no header de injeção ainda permanece estável, mas o nível do vaso de sucção cai. No mesmo período, o oxigênio dissolvido também sobe em um sistema com contator de membranas. Qual etapa específica deve ser tratada como gargalo inicial?**
-  - gabarito: Desaeração por membranas. → Desaeração no contator de membranas (ou desaeração por membranas, contator de membranas, desoxigenação no contator de membranas, desgasificador de membrana)
-  - correto; critérios ajustados ou em falha: especificidade; A elevação do oxigênio dissolvido localiza a perda de desempenho na etapa de desaeração por membranas, enquanto a queda do nível com header estável apenas denuncia o amortecimento hidráulico do vaso de sucção. Não surgiu alternativa tecnicamente correta e distinta do gabarito.
-- **Sem aumento correspondente da saída de gás, a pressão do primeiro estágio sobe; logo depois, o vaso de sucção do compressor entra em alto nível e a máquina perde estabilidade. Na linha de gás entre separação e compressão, que condição específica melhor conecta esses sinais?**
-  - gabarito: Acúmulo de líquido na linha de gás. → Acúmulo de líquido na linha de gás (ou Acúmulo de condensado na linha de gás, Líquido acumulado na linha de gás, Hold-up de líquido na linha de gás)
-  - correto; critérios ajustados ou em falha: nenhum; O gabarito é o único que explica simultaneamente a subida de pressão no primeiro estágio e o alto nível/instabilidade na sucção do compressor. As demais respostas são genéricas demais ou dependem de premissas extras não dadas, como hidratos, trecho frio ou um equipamento específico.
-- **Após integrar módulos, a ESD pode abrir várias BDVs enquanto outros volumes são isolados, e a contrapressão do header varia durante o evento. Na verificação do sistema receptor, que grandeza única deve ser usada, em vez de somar as capacidades nominais de uma PSV e de uma BDV do mesmo sistema?**
-  - gabarito: Vazão efetiva do pior cenário ao flare → Vazão efetiva do cenário governante no sistema receptor (ou vazão efetiva que chega ao flare, carga efetiva de alívio/blowdown do cenário, vazão do pior caso ao flare)
-  - correto; critérios ajustados ou em falha: especificidade; A pergunta converge para um único parâmetro técnico: a vazão efetiva do cenário governante que realmente chega ao sistema receptor. As demais respostas aceitáveis são apenas reformulações dessa mesma grandeza; pressão no header e capacidades nominais/combinadas não respondem ao que foi pedido.
-- **Após declínio sustentado de produção, sem golfadas relevantes, o controle do separador fica instável e o compressor passa a caçar na sucção com maior atuação de reciclo/anti-surge. Que regime operacional do vaso explica melhor esse conjunto?**
-  - gabarito: Subcarga abaixo do turndown efetivo → Subcarga abaixo do turndown efetivo do separador (ou Operação abaixo do turndown do separador, Abaixo da vazão mínima estável do separador, Subcarga abaixo do mínimo operacional, Subcarga abaixo do turndown projetado)
-  - correto; critérios ajustados ou em falha: nenhum; O enunciado delimita bem um quadro de baixa carga sustentada no separador e pede explicitamente o regime do vaso; as alternativas restantes ou nomeiam o mesmo fenômeno com outras palavras, ou introduzem causas sem indícios suficientes.
-- **Após trocar o produto de inibição de hidrato a montante, a desidratação por TEG passou a espumar, perder mais reposição, oscilar nível e piorar o ponto de orvalho da água do gás. Scrubbers/coalescedores mantiveram drenagem e ΔP usuais, e não houve mudança em bombas, trocadores ou refervedor. Qual causa específica melhor liga a mudança aos sintomas?**
-  - gabarito: Contaminação do TEG por químico incompatível. → Contaminação do TEG por inibidor de hidrato incompatível (ou Arraste do novo inibidor para o TEG, Novo inibidor incompatível contaminando o TEG, Tensoativo do novo inibidor no TEG)
-  - correto; critérios ajustados ou em falha: correcao_tecnica, unicidade, especificidade; O enunciado fecha a causa em contaminação do TEG ligada ao produto recém-trocado, com exclusão prática de falha mecânica e de separação. Ajustei o gabarito para nomear explicitamente o novo inibidor de hidrato incompatível como agente causal.
+- **A vazão segue acima da meta, mas reaparecem pequenos vazamentos em selo e flange, e algumas ocorrências exigem isolamento local. Para que o gatilho decisório não trate isso como desempenho sustentável só pelo resultado, que condição deve ser combinada com a vazão?**
+  - gabarito: Condição de barreira → Saúde das barreiras (ou Condição de barreira, Saúde das barreiras de processo, Integridade de contenção, Barreira degradada)
+  - correto; critérios ajustados ou em falha: especificidade; O cenário descreve perda de contenção recorrente, que tecnicamente aponta para degradação de barreira e não para um problema de conformidade. Ajustei o gabarito para um termo mais específico e aceitei como equivalentes formulações de integridade ligadas à contenção.
+- **Na entrega de óleo ao navio aliviador, o skid reconhecido fica indisponível e se propõe usar apenas um MPFM com boa repetibilidade local para seguir a descarga e registrar o volume até o retorno do sistema oficial. Como esse dado deve ser classificado nesse período?**
+  - gabarito: Medição operacional → Medição operacional (ou dado operacional, dado para controle operacional, medição operacional indicativa)
+  - correto; critérios ajustados ou em falha: nenhum; A pergunta já exclui equivalência metrológica: boa repetibilidade local de um MPFM não transforma o dado em medição oficial. As demais respostas aceitáveis apenas renomeiam a mesma classe operacional.
+- **Entre duas campanhas, parte do condensado foi enviada aos tanques de óleo. No fechamento do lote comercial seguinte, a equipe vai reconciliar a entrega com quantidades a bordo, sem usar a produção em linha como substituta. Que conceito específico de estoque deve servir de referência?**
+  - gabarito: Estoque transferível → Estoque transferível de óleo (ou estoque transferível, estoque transferível nos tanques de carga)
+  - correto; critérios ajustados ou em falha: especificidade; O enunciado separa entrega comercial de produção em linha e introduz condensado desviado aos tanques de óleo; isso exige o recorte do estoque que compõe a entrega, não o inventário genérico dos tanques.
+- **Para fechar o mês, querem usar a vazão de uma linha de gás antes do anti-surge, ainda sujeita a arraste de líquido e a troca de destino entre exportação e fuel gas. Na arquitetura de medição, que natureza específica esse valor mantém?**
+  - gabarito: Dado de processo. → Dado de processo operacional (ou medição operacional, medição de processo, indicador de processo, valor de processo)
+  - correto; critérios ajustados ou em falha: especificidade; O enunciado exclui medição oficial ao indicar ponto antes do anti-surge, com arraste de líquido e destinação variável; sobra a classe de dado de processo operacional. As demais respostas defensáveis são apenas reformulações dessa mesma classificação.
+- **Durante offloading por janela, o skid oficial mantém verificações metrológicas válidas. Porém, a linha de vazão mínima da bomba e um retorno operacional devolvem óleo do circuito de exportação para tanque, e a reconciliação com inventários, linha e mangote diverge do recebido pelo navio. Que condição técnica específica do ponto de medição explica melhor esse quadro?**
+  - gabarito: Fronteira efetiva de custódia alterada. → Ponto de medição a montante dos retornos ao tanque (ou Fronteira de custódia mal definida, Fronteira metrológica alterada, Medição antes das derivações de retorno, Medidor antes dos retornos)
+  - correto; critérios ajustados ou em falha: especificidade; O cenário descreve um ponto oficial que mede a montante de recirculações/retornos ao tanque, alterando a fronteira efetiva de custódia. As alternativas restantes ou só repetem a causa operacional sem nomear essa condição, ou dependem de hipótese adicional de totalização.
+- **Para recuperar slop no offloading, uma linha antes descomissionada que atravessa tanques de carga foi realinhada temporariamente ao circuito de exportação; inspeção, verificação independente de alinhamento e gestão de mudança já foram executadas, e o skid permaneceu no lugar. Que providência formal adicional de medição oficial ainda pode ser necessária?**
+  - gabarito: atualização da documentação submetida à ANP → Atualização documental do ponto oficial de medição (ou atualização documental da fronteira de custódia, atualização documental da fronteira metrológica, atualização da documentação do ponto de medição, atualização da documentação metrológica junto à ANP)
+  - correto; critérios ajustados ou em falha: correcao_tecnica, especificidade; O cenário descrito pode mudar a fronteira metrológica sem mudar o skid; a providência adicional pertinente é atualizar formalmente a documentação do ponto oficial perante a ANP. As demais respostas tratam de calibração/certificação do hardware ou de controles operacionais já executados.
 
 ### aceitar
 
-- **Antes de aceitar detector isolado, setpoint alterado ou votação desativada, que referência técnica diz se a barreira ainda atende ao cenário no modo, no tempo e nas condições requeridas?**
-  - gabarito: Padrão de desempenho → Qualquer um de: Padrão de desempenho da barreira (ou Performance standard, Padrão de desempenho do ECSO); SRS da barreira instrumentada (ou Especificação de Requisitos de Segurança, Especificação funcional de segurança)
-  - correto; critérios ajustados ou em falha: unicidade, especificidade; O gabarito original está tecnicamente correto e é a referência mais geral na gestão de barreiras. Porém, como o enunciado usa exemplos típicos de barreiras instrumentadas e não restringe a referência ao framework de performance standards, a SRS também é defensável e deve ser aceita.
-- **No gerador por membranas, o pré-tratamento deixou passar água e óleo para o ar de alimentação. Além do desvio imediato do produto, que efeito tende a ser antecipado no elemento separador?**
-  - gabarito: Degradação das membranas. → Qualquer um de: Dano prematuro à membrana (ou degradação da membrana, contaminação da membrana, fouling da membrana, molhamento da membrana, envenenamento da membrana, colmatagem do elemento); Perda prematura de seletividade/desempenho (ou perda de permeabilidade, redução de eficiência do módulo, queda antecipada de desempenho); Vida útil reduzida do módulo (ou envelhecimento acelerado, substituição antecipada do módulo)
-  - correto; critérios ajustados ou em falha: unicidade, especificidade, clareza; O gabarito original está tecnicamente correto, mas a redação admite também como respostas suficientes a perda prematura de desempenho seletivo e a redução de vida útil do módulo. Como o conjunto correto é pequeno e fechado, a melhor decisão é aceitar essas variantes.
-- **Num teste com alarme de gás mantido ativo, a insuflação para e o damper fecha; ocorre uma falta breve de energia e, no retorno, o ventilador volta em automático e o damper reabre sem reset. Qual a causa primária desse retorno inseguro?**
-  - gabarito: Ausência de retenção do trip no retorno de energia. → Qualquer um de: Trip de gás sem retenção no retorno de energia (ou intertravamento não retentivo, ausência de latch do trip, sem memória do alarme, sem trava do shutdown); Auto-restart sem bloqueio por alarme de gás ativo (ou partida automática sem inibição do trip, restart ignora gás ativo, rearme automático indevido, permissiva de partida sem bloqueio)
-  - correto; critérios ajustados ou em falha: unicidade, clareza; O gabarito é tecnicamente correto, mas o enunciado também permite a resposta de que a permissiva de auto-restart ignorou o alarme de gás ainda ativo. Como esse conjunto alternativo é pequeno e fechado, a melhor solução é aceitar ambas.
-- **Produtos de corrosão passaram pela filtração; o ΔP do adsorvedor sobe campanha após campanha, o perfil de temperatura segue regular e a secagem perde fôlego. Que mecanismo no adsorvente liga os sólidos a esse comportamento?**
-  - gabarito: Bloqueio de poros. → Qualquer um de: Bloqueio de poros (ou cegamento de poros, entupimento das bocas de poro, obstrução de macroporos); Colmatação intersticial do leito (ou obstrução dos interstícios por finos, plugging do leito por finos)
-  - correto; critérios ajustados ou em falha: correcao_tecnica, unicidade, suficiencia, clareza; O bloqueio de poros é tecnicamente correto, mas o enunciado não exclui com robustez a colmatação intersticial do leito por finos, que também explica ΔP crescente com perda de secagem e perfil térmico regular. A correção adequada é aceitar ambos e manter canalização como errada.
-- **Num painel do costado sujeito à compressão, uma perda de metal ampla e relativamente uniforme gerou restrição maior que um ponto mais fino, porém isolado. Que mecanismo estrutural faz o dano distribuído pesar mais nesse caso?**
-  - gabarito: Flambagem do painel. → Qualquer um de: Flambagem do painel (ou buckling do painel, flambagem por compressão do painel, flambagem global do painel, flambagem do conjunto placa-enrijecedor); Redução da largura efetiva do painel (ou aumento da esbeltez do painel, perda de largura efetiva, largura efetiva reduzida sob compressão)
-  - correto; critérios ajustados ou em falha: nenhum; O núcleo técnico é a instabilidade de um painel comprimido com perda distribuída de espessura. Além de “flambagem do painel”, é defensável aceitar a formulação por “redução da largura efetiva/aumento da esbeltez”, que responde adequadamente ao mecanismo pedido.
-- **As leituras estavam aceitáveis para entrada; ao avançar a limpeza interna, o tóxico volta a subir sem nova alimentação, falha de isolamento ou mudança de ventilação. Que mecanismo específico liga a limpeza a essa reversão?**
-  - gabarito: Reliberação de vapores por resíduos aderidos. → Qualquer um de: Reliberação de vapores de borras e incrustações (ou dessorção de tóxico adsorvido, liberação de vapores de resíduos aderidos); Mobilização de bolsões ou inventário residual retido (ou liberação de bolsões residuais, contaminantes retidos em pontos cegos, inventário residual em pontos baixos)
-  - correto; critérios ajustados ou em falha: unicidade, suficiencia, clareza; O gabarito principal está tecnicamente correto, mas o enunciado também admite a liberação de inventário residual retido em bolsões ou pontos cegos durante a limpeza. Como o conjunto de respostas defensáveis fica fechado em dois mecanismos concretos, a melhor decisão é aceitar ambos.
+- **Na entrega ao aliviador, um MPFM em linha mostra boa repetibilidade local, e a equipe quer tratá-lo como dado oficial apenas porque está no ponto em que a posse muda entre as partes. Que aceitação específica ainda é necessária para esse uso?**
+  - gabarito: Aceitação regulatória específica. → Qualquer um de: Aceitação regulatória específica para transferência de custódia (ou aprovação regulatória específica, aceitação da ANP, aprovação da ANP); Enquadramento metrológico formal para transferência de custódia (ou aceitação metrológica formal, aprovação metrológica legal, certificação metrológica oficial)
+  - correto; critérios ajustados ou em falha: unicidade, clareza; O núcleo técnico correto é a necessidade de aprovação formal para uso oficial do MPFM. Como o enunciado fala genericamente em “aceitação específica”, especialistas podem responder em chave regulatória ou metrológica; por isso, a melhor decisão é aceitar ambas.
+- **Com o óleo medido antes dos tanques e, depois, transferido ao aliviador por skid no offloading, cogita-se usar o dado desse skid para apuração regulatória sem mudar hardware. Para definir a classe válida desse dado, que referência técnica deve prevalecer?**
+  - gabarito: Fronteira aprovada da medição. → Qualquer um de: Fronteira de medição aprovada da unidade (ou fronteira oficial de medição, ponto oficial reconhecido, fronteira econômica aprovada, arranjo aprovado da unidade); Aprovação regulatória do ponto de medição (ou plano de medição aprovado, aprovação do sistema de medição, classificação aprovada do ponto)
+  - correto; critérios ajustados ou em falha: correcao_tecnica, unicidade, especificidade, clareza; A classe regulatória depende da fronteira oficial/aprovação específica da instalação, não da localização do skid. Como a redação fala em “referência técnica”, também é defensável responder pela aprovação regulatória que formaliza essa fronteira.
+- **Após mudanças bruscas de contrapressão na linha em que o DPR atua, o TOG da água tratada sobe; ao mesmo tempo, a corrente oleosa do estágio perde recuperação e passa a arrastar mais água. Qual desajuste técnico específico deve ser suspeitado primeiro?**
+  - gabarito: Erro de split do hidrociclone → Qualquer um de: Split do hidrociclone desajustado (ou erro de split do hidrociclone, split fora da faixa, split errado do hidrociclone); Controle do DPR no overflow desajustado (ou desregulagem do DPR, setpoint incorreto do DPR, contrapressão do overflow desajustada)
+  - correto; critérios ajustados ou em falha: unicidade, clareza; O gabarito original está tecnicamente certo, mas o enunciado também permite como resposta válida nomear o desajuste do próprio DPR/contrapressão no overflow, que é a malha indicada como origem do desvio. A correção adequada é aceitar ambos, em vez de descartar.
+- **Óleo sobe na saída aquosa e a corrente oleosa do hidrociclone perde recuperação com arraste de água; tendência e campo confirmam interface do separador estável. Em qual corrente manipulada deve ser procurado primeiro o desajuste responsável?**
+  - gabarito: Overflow do hidrociclone → Qualquer um de: Overflow/rejeito oleoso do hidrociclone (ou corrente oleosa, corrente de reject, linha de reject, saída oleosa); Underflow aquoso do hidrociclone (ou corrente aquosa, descarga aquosa, saída aquosa, linha de underflow)
+  - correto; critérios ajustados ou em falha: correcao_tecnica, unicidade, especificidade, suficiencia, clareza; A resposta pretendida é tecnicamente boa, mas o enunciado não fixa a filosofia de controle do hidrociclone. Por isso, além do overflow/reject, também deve ser aceita a linha aquosa/underflow quando ela é a corrente manipulada que define a contrapressão e o split.
+- **Pretende-se misturar água do mar tratada com água produzida tratada antes do bombeamento de injeção. A mistura só pode seguir se não aumentar a incrustação nem afetar o consumidor mais sensível a jusante. Qual elemento do sistema deve balizar esse critério de compatibilidade?**
+  - gabarito: Poço injetor → Qualquer um de: Poço injetor (ou poço de injeção); Zona de injeção do reservatório (ou formação injetora, formação do reservatório, zona injetora)
+  - correto; critérios ajustados ou em falha: unicidade, autocontencao, clareza; “Poço injetor” é tecnicamente correto, mas a redação também permite a leitura de que o limitante é a formação/zona de injeção do reservatório. Como esse conjunto alternativo é pequeno e fechado, a melhor correção é aceitar ambos.
+- **Na SRU, a vazão normalizada de permeado cai e a pressão diferencial sobe, mas as amostras da água em escoamento mostram baixa contagem de microrganismos dispersos. Que investigação específica deve ser acrescentada ao monitoramento para verificar o mecanismo mais provável?**
+  - gabarito: Análise de depósitos ou biofilmes. → Qualquer um de: Análise direta de depósitos ou biofilme aderido (ou análise de biofilme aderido, swab de superfície, autópsia de membrana); Medição de ATP sésil em superfícies ou depósitos (ou ATP em biofilme, biofilm ATP, ATP de biomassa aderida); Monitor de biofilme (BFR) (ou biofilm monitor, BFR monitor, biofilm formation rate)
+  - correto; critérios ajustados ou em falha: correcao_tecnica, unicidade, especificidade, clareza; O gabarito original está tecnicamente certo, mas a pergunta também comporta ATP sésil em superfícies/depostos e monitor de biofilme/BFR como respostas defensáveis. O conjunto de respostas corretas permanece pequeno e fechado, então é melhor aceitar essas alternativas do que reescrever.
 
 ### reescrever
 
-- **Para recuperar o tratamento da água produzida, a dosagem do aditivo foi elevada bem acima do habitual; o TOG do descarte não mudou. Que parâmetro ambiental específico ainda pode subir nesse efluente?**
-  - gabarito: Toxicidade residual.
-  - reescrita (reprovada): Para recuperar o tratamento da água produzida, a dosagem do aditivo foi elevada muito acima do habitual; o TOG do descarte não mudou. Mesmo assim, qual parâmetro ecotoxicológico do efluente pode piorar pela sobra de químico dissolvido? → Toxicidade residual.
-  - discutivel; critérios ajustados ou em falha: unicidade, suficiencia, clareza; “Toxicidade residual” é tecnicamente correta, mas o enunciado original é amplo demais e admite outros parâmetros ambientais que também podem subir com sobredosagem, como DQO e TOC. A reescrita fecha o alvo para o parâmetro ecotoxicológico pretendido.
-- **Falha de ar levou válvulas automáticas às posições de falha durante o shutdown. Sem conferir a posição real delas antes da repartida, que desvio específico tende a aparecer entre vasos?**
-  - gabarito: Desbalanceamento de inventário entre vasos.
-  - reescrita (reprovada): Após perda de ar de instrumentos no shutdown, válvulas automáticas foram para fail position. Na repartida, as pressões já se estabilizaram, mas os níveis dos vasos passam a divergir do previsto. Sem outra causa dominante, que desvio entre vasos deve ser suspeitado? → Desbalanço de inventário entre vasos.
-  - correto; critérios ajustados ou em falha: unicidade, suficiencia, clareza; O gabarito é tecnicamente válido, mas o enunciado original não exclui outros desvios igualmente possíveis após fail position, como desvio de pressão, equalização indevida ou fluxo reverso. A reescrita fecha a resposta ao informar pressão estabilizada e divergência de níveis.
-- **Sem mudança relevante de química, a vazão subiu e a linha passou a arrastar areia. No cotovelo logo após uma redução, que padrão específico tende a aparecer no mapa de espessura?**
-  - gabarito: Perda de espessura assimétrica e acelerada.
-  - reescrita (reprovada): Sem mudança relevante de química, a vazão subiu e a linha passou a arrastar areia. Em um cotovelo imediatamente a jusante de uma redução, em que região o mapa de espessura tende a concentrar o afinamento típico? → No extradorso do cotovelo.
-  - discutivel; critérios ajustados ou em falha: unicidade, especificidade, suficiencia, clareza; O fenômeno-base está correto, mas o enunciado pede um desenho específico do mapa e admite mais de uma morfologia plausível. A reescrita cobra o aspecto robusto e unívoco: a concentração do afinamento no extradorso.
-- **Dois tratadores recebem a mesma alimentação, com mesma temperatura e química. Nas oscilações de teor de água, o vaso mais compacto perde especificação; o maior permanece estável, e ambos voltam ao normal quando a carga estabiliza. Qual a causa primária no vaso compacto?**
-  - gabarito: Arranjo convencional de alta velocidade.
-  - reescrita (reprovada): Em dois tratadores eletrostáticos convencionais com mesma carga, temperatura, química e mesmo tempo de residência útil em regime, o mais compacto perde especificação quando oscila o teor de água; o maior, com alimentação abaixo da região energizada, permanece estável. Qual arranjo do vaso compacto explica essa maior sensibilidade? → Arranjo convencional de alta velocidade.
-  - correto; critérios ajustados ou em falha: unicidade, suficiencia, clareza; O gabarito é tecnicamente correto, mas o enunciado original não isola essa causa de outras também defensáveis, como menor amortecimento hidráulico, instabilidade de interface ou má distribuição na entrada. A reescrita fixa o tempo de residência e explicita a diferença geométrica relevante.
-- **A sequência de descarga segue o plano e não há outras transferências internas, mas, com vento, corrente, distância e aproamento relativo estáveis, a banda cresce e a geometria entre manifold, mangueira e hawser sai da condição segura. Qual a causa primária?**
-  - gabarito: Lastro não acompanhando a sequência de tancagem.
-  - reescrita (reprovada): Durante o offloading, a retirada de óleo dos tanques planejados ocorre conforme o plano, sem assimetria entre bombordo e boreste, e não há outras transferências internas. Mesmo com vento, corrente, distância e aproamento relativo estáveis, a banda do FPSO cresce e a geometria manifold-mangueira-hawser sai da faixa segura. Qual a causa primária? → Lastro não acompanhando a sequência de tancagem.
-  - discutivel; critérios ajustados ou em falha: unicidade, suficiencia, clareza; O gabarito é tecnicamente plausível, mas o enunciado original não exclui retirada desigual de carga entre bombordo e boreste e nem explicita que a banda é do FPSO. A reescrita fecha essas brechas e torna única a inferência de falha de compensação de lastro.
-- **Fairlead mostra contato excêntrico, folga anormal e deformação na região de apoio enquanto se avalia um desvio de posição. Que critério estrutural específico precisa entrar nessa interpretação?**
-  - gabarito: Capacidade remanescente do caminho de carga.
-  - reescrita (reprovada): Na interpretação de um desvio de posição como condição degradada de station keeping, contato excêntrico, folga anormal e deformação no fairlead indicam alteração do caminho de carga. Além do offset instantâneo, qual critério estrutural de margem da ancoragem deve ser avaliado? → Capacidade remanescente dos componentes do caminho de carga.
-  - correto; critérios ajustados ou em falha: unicidade, suficiencia, clareza; O gabarito é tecnicamente defensável, mas o enunciado original abre espaço para vários critérios locais do fairlead igualmente plausíveis. A reescrita fecha o escopo para a interpretação do desvio como perda de margem estrutural da ancoragem.
+- **loop_composta:01_01:001x005:v1:1**
+  - gabarito: ?
+  - reescrita (aprovada): Durante atraso de exportação, a disponibilidade do processo segue alta e o KPI de perdas cai. Os níveis congelados dos tanques já foram identificados e tratados como inválidos na base. Antes de atribuir o resultado à operação ou à logística, que checagem de consistência ainda falta fazer? → Reconciliação entre inventário da tancagem e balanço de massa.
+  - correto; critérios ajustados ou em falha: unicidade, suficiencia, clareza; O gabarito é tecnicamente correto, mas a redação atual abre respostas também defensáveis sobre flags/last value e qualidade metrológica da medição. A reescrita acrescenta que esse tratamento de dados já foi feito, deixando como checagem decisiva apenas a reconciliação inventário–balanço de massa.
+- **loop_composta:02_02:018x022:v1:1**
+  - gabarito: ?
+  - reescrita (aprovada): Sem mudança de blend, temperatura do processo, salinidade, fornecedor ou setpoint, o desemulsificante escureceu após semanas em tanque sob insolação direta; a amostra não mostrou água livre nem mistura com outros químicos. Em operação, a separação ficou lenta, a interface engrossou e a água no óleo subiu, com dosagem estável. Que condição explica melhor? → Degradação do desemulsificante por armazenamento inadequado.
+  - discutivel; critérios ajustados ou em falha: unicidade, suficiencia; O enunciado original aponta produto fora de condição, mas não distingue de forma única degradação por armazenamento de contaminação ou incompatibilidade no tanque. Reescrevi incluindo dados que excluem essas alternativas e isolam a perda de desempenho por estocagem inadequada.
+- **loop_composta:02_03:010x023:v1:1**
+  - gabarito: ?
+  - reescrita (aprovada): Com TOG confirmado por medição confiável e amostra rastreável, sem seguir no overboard e sem depender de armazenamento temporário, qual linha o arranjo deve prever para receber a água fora de especificação? → Linha própria segregada de recirculação/retorno ao processamento.
+  - discutivel; critérios ajustados ou em falha: unicidade, especificidade, suficiencia, clareza; O enunciado atual não fecha o conjunto de respostas: além de uma linha segregada de retorno ao processamento, uma linha dedicada para tanque segregado também é defensável. A reescrita exclui o armazenamento temporário e transforma o gabarito em um elemento concreto.
+- **Um manifold submarino foi incluído por engano no escopo do sistema de água do mar para injeção. A corrente que o atravessa já foi entregue em especificação ao sistema de injeção. Qual trecho funcional foi confundido?**
+  - gabarito: Trecho de alta pressão da injeção.
+  - reescrita (reprovada): Na divisão funcional entre preparo da água do mar e o trecho único que leva a água tratada, já em especificação, sob pressão até os poços, um manifold submarino foi colocado por engano no primeiro escopo. Qual é o nome desse trecho? → Trecho de alta pressão da injeção.
+  - correto; critérios ajustados ou em falha: unicidade, suficiencia, clareza; O gabarito é tecnicamente defensável, mas o enunciado não fixa a granularidade do “trecho funcional” e também admite respostas como malha/rede submarina de injeção. A reescrita fecha essa ambiguidade ao pedir explicitamente o nome do trecho funcional mais amplo.
+- **loop_composta:02_04:022x035:v1:1**
+  - gabarito: ?
+  - reescrita (aprovada): Após intervenção na interface entre desaeração e gás de serviço, a bomba de injeção passa a vibrar, perder capacidade e oscilar corrente; nível do vaso normal, sem indício de entupimento a montante. Qual perda de barreira nessa interface deve ser suspeitada primeiro? → Perda de segregação entre gás de serviço e água desaerada.
+  - discutivel; critérios ajustados ou em falha: unicidade, suficiencia, clareza; O enunciado atual não fecha em “retrocontaminação por ar”: também são defensáveis ingresso de gás pela interface, perda de selo/isolamento e válvula passando. Como a resposta padrão fica aceitável sob a redação atual, a correção exige reescrever a pergunta para pedir explicitamente a falha de barreira da interface.
+- **loop_composta:02_07:002x032:v2:1**
+  - gabarito: ?
+  - reescrita (aprovada): Na medição de exportação, a corrente segue com gás livre, água dispersa e golfadas após esgotar redução de carga e recirculações. Confirmou-se que a instabilidade decorre da combinação de poços em produção e do arranjo das linhas/unidades em serviço. Que revisão operacional sistêmica deve ser feita? → Revisar o alinhamento operacional dos poços e da planta.
+  - discutivel; critérios ajustados ou em falha: unicidade, suficiencia, clareza; O gabarito é tecnicamente defensável, mas a pergunta atual não fecha o conjunto de respostas corretas: estabilização a montante, contrapressão e revisão de transferência também cabem. A reescrita acrescenta a condição causal que torna o alinhamento operacional a resposta específica.
+
+### descartar
+
+- **Após mudança no lineup de poços, o primeiro sintoma aparece a jusante: drenagens frequentes e subida de nível no scrubber de sucção, embora o separador não mostre desvio claro. Mesmo com slug catcher a montante, que limitação operacional do separador isso sugere?**
+  - gabarito: Capacidade hidráulica insuficiente para absorver transientes
+  - discutivel; critérios ajustados ou em falha: unicidade, suficiencia, clareza; O gabarito é tecnicamente plausível, mas o enunciado não traz dados para distinguir capacidade dinâmica global de outros gargalos igualmente compatíveis com o sintoma, como limite de gás/demister, retenção líquida ou faixa do inlet. Como a reescrita não é permitida, a falta de unicidade torna a questão imprópria para publicação.
+- **Após mudança de vento, onda e corrente, o FPSO passa a aproar-se às cargas ambientais. Que arranjo de amarração esse comportamento indica?**
+  - gabarito: Turret
+  - discutivel; critérios ajustados ou em falha: unicidade, suficiencia; O comportamento descrito indica capacidade de weathervaning, que não é exclusiva de turret: também é compatível com amarração em ponto único e suas variantes. Como o enunciado não traz dado que feche a resposta em turret e a reescrita não é permitida, a questão deve ser descartada.
+- **No FPSO, quando a contrapressão de exportação se altera, como isso aparece imediatamente no trem de compressão?**
+  - gabarito: Nova carga sobre o trem
+  - discutivel; critérios ajustados ou em falha: unicidade, especificidade, suficiencia, clareza; O gabarito é tecnicamente plausível, mas a pergunta não fixa uma manifestação única: contrapressão de exportação pode ser respondida corretamente como nova carga, variação de pressão de descarga, deslocamento do ponto de operação ou atuação de reciclo/anti-surge. Como a reescrita não é permitida, a ambiguidade não tem conserto operacional.
+- **Em um retrofit parcial de automação, comandos e medições continuam trafegando entre módulos novos e legados, mas as interfaces não foram validadas. Sem interromper o controle básico, qual capacidade da camada de supervisão pode ser perdida especificamente?**
+  - gabarito: Perda de diagnósticos.
+  - discutivel; critérios ajustados ou em falha: unicidade, suficiencia, clareza; “Perda de diagnósticos” é tecnicamente plausível, mas o enunciado também admite, sem dados que as excluam, perda de SOE/timestamp, de alarmes/eventos e de indicação de qualidade/status dos dados. Como a reescrita não é permitida, o conjunto de respostas corretas fica aberto demais para publicação.
+- **Durante SIMOPS, a suspensão foi emitida pela autoridade competente, repetida corretamente por todas as frentes, e não havia falha de rádio nem necessidade de novo isolamento físico; ainda assim, cada setor seguiu sua própria PT e só a manutenção parou. Que mecanismo integrado de coordenação das PTs faltou?**
+  - gabarito: Leitura comum do quadro diário de PTs e restrições.
+  - discutivel; critérios ajustados ou em falha: unicidade, suficiencia, clareza; O gabarito é tecnicamente plausível, mas o enunciado pede genericamente um mecanismo integrado de coordenação das PTs e não fornece dado que exclua outras respostas igualmente defensáveis. Como a reescrita não é permitida, o conjunto de respostas corretas permanece aberto.
+- **Após o trip de uma bomba de drenagem, o sistema receptor está disponível, o alinhamento já foi fisicamente confirmado e o nível do recipiente está normal. Persistem ruído de sucção e borbulhamento anormal. Antes do religamento, qual verificação obrigatória ainda falta?**
+  - gabarito: Verificação da causa hidráulica do trip.
+  - discutivel; critérios ajustados ou em falha: unicidade, especificidade, suficiencia, clareza; O gabarito é tecnicamente plausível, mas abstrato demais para a forma como a pergunta foi escrita. Com os dados do enunciado, várias verificações hidráulicas concretas permanecem igualmente defensáveis, deixando o conjunto de respostas corretas aberto e sem conserto permitido por reescrita.
 
