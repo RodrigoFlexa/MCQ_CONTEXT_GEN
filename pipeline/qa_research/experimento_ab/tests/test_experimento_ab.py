@@ -2667,6 +2667,37 @@ class ExternosTests(unittest.TestCase):
         with self.assertRaises(KeyError):
             pronto.json("s", R.usuario({"pergunta": "Outra?", "contexto_tecnico": None}))
 
+    def test_responder_banco_v3_duas_condicoes_e_conferencia(self):
+        from pipeline.qa_research.experimento_ab import responder_vllm as R
+        docs, ger = self.tmp / "docs", self.tmp / "geracao"
+        (docs / "01_01").mkdir(parents=True)
+        ger.mkdir()
+        doc = docs / "01_01" / "documento.json"
+        doc.write_text(json.dumps({"titulo": "Doc", "capitulos": [{"titulo": "Cap", "blocos": [
+            {"subtitulo": f"S{k}", "texto": f"Texto {k} {nome}"} for k, nome in enumerate(("alfa", "beta", "gama"))]}]},
+            ensure_ascii=False), encoding="utf-8")
+        (ger / "config.json").write_text(json.dumps({"docs_sha256": {"01_01": R._sha_doc(doc)}}), encoding="utf-8")
+        q = {"uid": "loop_x:01_01:000:v1:1", "item": "01_01", "pergunta": "Qual é?",
+             "blocos_contexto": [{"item": "01_01", "indice_documento": 0}, {"item": "01_01", "indice_documento": 2}],
+             "evidencia": {"trechos": [{"indice_documento": 2, "trecho": "gama"}]}}
+        banco = self.tmp / "banco.jsonl"
+        C.gravar_jsonl(banco, [q])
+        qs, conf = R.questoes_v3(banco, docs, ger)
+        self.assertEqual([x["uid"] for x in qs], ["closed_book:" + q["uid"], "open_book:" + q["uid"]])
+        self.assertEqual(R.usuario(qs[0]), json.dumps({"pergunta": "Qual é?", "contexto": None}, ensure_ascii=False))
+        self.assertEqual(qs[1]["contexto_tecnico"], "Cap / S0\nTexto 0 alfa\n\nCap / S2\nTexto 2 gama")
+        self.assertEqual(conf["trechos_de_evidencia"], 1)
+        for ruim in ({**q, "evidencia": {"trechos": [{"indice_documento": 1, "trecho": "gama"}]}},   # trecho fora
+                     {**q, "blocos_contexto": [{"item": "01_01", "indice_documento": 0, "texto": "outro"}]},
+                     {**q, "blocos_contexto": [{"item": "01_01", "indice_documento": 3}]}):
+            C.gravar_jsonl(banco, [ruim])
+            with self.assertRaises(SystemExit):
+                R.questoes_v3(banco, docs, ger)
+        C.gravar_jsonl(banco, [q])
+        (ger / "config.json").write_text(json.dumps({"docs_sha256": {"01_01": "0" * 64}}), encoding="utf-8")
+        with self.assertRaises(SystemExit):                                  # documento mudou desde a geração
+            R.questoes_v3(banco, docs, ger)
+
     def test_extrair_resposta(self):
         from pipeline.qa_research.experimento_ab.responder_vllm import extrair
         self.assertEqual(extrair('{"resposta": "Cavitação."}'), ("Cavitação.", "json"))
