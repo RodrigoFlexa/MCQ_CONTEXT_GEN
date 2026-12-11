@@ -10,93 +10,118 @@ Gerado por `experimento_ab/metricas_journal.py`. Definições no docstring do m�
 | Approved by the Judge | 43,438 | 53,746 | 55.3 |
 | Reference answer fully supported by the source | 35,738 | 7,700 | 17.7 |
 | Unique (one per knowledge item, across all runs) | 8,150 | 27,588 | 77.2 |
-| After pruning and uniqueness review | 7,418 | 732 | 9.0 |
+| After pruning and uniqueness review | 7,806 | 344 | 4.2 |
 
-Chamadas de geração: 38,797. Retenção do proposto ao banco: 7.6%. Grupos sem representante válido: 730; sem revisão: 2. Substitutas: 727. Vereditos corrigidos na revisão: 409.
-Poda (tentativas cortadas por regra): {'R2': 49, 'R5': 1573, 'R6': 5, 'R9': 137}.
+Chamadas de geração: 38,797. Retenção do proposto ao banco: 8.0%. Grupos sem representante válido: 342; sem revisão: 2. Substitutas: 998. Vereditos corrigidos na revisão: 417.
+Poda (tentativas cortadas por regra): {'R13': 428, 'R2': 57, 'R5': 710, 'R6': 6, 'R9': 141}.
 Motivos do Judge: {'atalho': 48418, 'varias_respostas': 7640, 'depende_do_documento': 1475, 'nao_unico': 551, 'fora_da_fonte': 384, 'bloqueio': 7}.
 Sustentação: {'totalmente_sustentado': 35738, 'suporte_insuficiente': 7663, 'contradicao': 29, 'inconclusivo': 4, 'bloqueio_provedor': 4}.
 
 ## Tabela 5: composição
 
-7418 questões, 40 temas, 70 a 333 por tema (mediana 183). Aplicação (diagnóstico, decisão, procedimento): 58.0%. Com cenário: 6879 (92.7%). Com resposta generalista plausível: 7418 (100.0%). Compostas: 300. Evidência em 2 blocos ou mais: 2088.
+7806 questões, 40 temas, 82 a 349 por tema (mediana 189). Aplicação (diagnóstico, decisão, procedimento): 57.8%. Com cenário: 7237 (92.7%). Com resposta generalista plausível: 7806 (100.0%). Compostas: 314. Evidência em 2 blocos ou mais: 2177.
 
 | Type | Questions | % | | Level | Empirical | % |
 |---|---:|---:|---|---|---:|---:|
-| Diagnosis | 1,536 | 20.7 | | Easy | 2,061 | 27.8 |
-| Procedure | 1,425 | 19.2 | | Medium | 3,271 | 44.1 |
-| Decision | 1,345 | 18.1 | | Hard | 2,086 | 28.1 |
-| Mechanism | 1,134 | 15.3 | | | | |
-| Consequence | 1,113 | 15.0 | | | | |
-| Concept | 865 | 11.7 | | | | |
+| Diagnosis | 1,607 | 20.6 | | Easy | 1,471 | 18.8 |
+| Procedure | 1,499 | 19.2 | | Medium | 3,595 | 46.1 |
+| Decision | 1,404 | 18.0 | | Hard | 2,740 | 35.1 |
+| Consequence | 1,202 | 15.4 | | | | |
+| Mechanism | 1,181 | 15.1 | | | | |
+| Concept | 913 | 11.7 | | | | |
 
 ## Divisão
 
-1108 grupos (maior: 55). treino: 5182 (40 temas, mínimo 49 por tema), validacao: 752 (40 temas, mínimo 7 por tema), teste: 1484 (40 temas, mínimo 14 por tema).
+1296 grupos (maior: 53). treino: 5457 (40 temas, mínimo 57 por tema), validacao: 788 (40 temas, mínimo 8 por tema), teste: 1561 (40 temas, mínimo 17 por tema).
 
-## Tabela 6 (teste, n = 1484)
+## Tabela 6 (teste, n = 1561)
 
 | Model | Closed-book | Open-book | Δ | F1 closed | F1 open | ΔF1 |
 |---|---|---|---:|---:|---:|---:|
-| GPT-4.1 mini | 39.5 (37.0–42.0) | 76.8 (74.6–78.9) | +37.3 | 12 | 32 | +20 |
-| GPT-4.1 | 57.9 (55.4–60.4) | 87.9 (86.2–89.5) | +30.1 | 18 | 42 | +24 |
-| GPT-5 mini | 63.5 (61.0–65.9) | 86.5 (84.7–88.2) | +23.0 | 18 | 36 | +18 |
-| GPT-5 | 79.6 (77.5–81.6) | 96.7 (95.7–97.5) | +17.0 | 24 | 53 | +28 |
-| GPT-5.4† | 82.4 (80.4–84.3) | 98.4 (97.6–98.9) | +16.0 | 27 | 52 | +24 |
+| GPT-4.1 mini | 27.4 (25.2–29.6) | 72.6 (70.4–74.8) | +45.3 | 25 | 40 | +16 |
+| GPT-4.1 | 48.4 (46.0–50.9) | 85.8 (84.0–87.5) | +37.4 | 34 | 50 | +16 |
+| GPT-5 mini | 55.0 (52.5–57.4) | 83.3 (81.3–85.0) | +28.3 | 34 | 49 | +15 |
+| GPT-5 | 77.6 (75.4–79.6) | 96.2 (95.2–97.1) | +18.6 | 47 | 66 | +19 |
+| GPT-5.4† | 81.2 (79.2–83.1) | 97.9 (97.0–98.5) | +16.7 | 49 | 62 | +13 |
 
 ### Tabela 7 (teste): fechado / aberto
 
-| Model | Concept (n = 172) | Mechanism (n = 225) | Consequence (n = 221) | Diagnosis (n = 304) | Decision (n = 274) | Procedure (n = 288) |
+| Model | Concept (n = 184) | Mechanism (n = 237) | Consequence (n = 240) | Diagnosis (n = 321) | Decision (n = 279) | Procedure (n = 300) |
 |---|---|---|---|---|---|---|
-| GPT-4.1 mini | 36.6 / 90.1 | 44.0 / 73.3 | 41.6 / 73.3 | 42.8 / 68.4 | 39.1 / 82.8 | 33.0 / 77.4 |
-| GPT-4.1 | 57.6 / 95.3 | 64.4 / 85.8 | 50.7 / 87.8 | 64.8 / 84.9 | 58.0 / 90.1 | 51.0 / 86.5 |
-| GPT-5 mini | 60.5 / 96.5 | 67.1 / 84.9 | 60.6 / 83.3 | 69.1 / 82.6 | 65.0 / 88.0 | 57.3 / 87.2 |
-| GPT-5 | 83.7 / 98.8 | 84.9 / 96.4 | 73.3 / 95.9 | 87.5 / 96.7 | 77.7 / 97.4 | 71.5 / 95.5 |
-| GPT-5.4† | 84.3 / 99.4 | 88.4 / 97.8 | 77.4 / 97.7 | 90.5 / 98.0 | 84.3 / 99.3 | 70.1 / 98.3 |
-| Mean (four independent) | 59.6 / 95.2 | 65.1 / 85.1 | 56.6 / 85.1 | 66.0 / 83.1 | 59.9 / 89.6 | 53.2 / 86.6 |
+| GPT-4.1 mini | 23.9 / 86.4 | 30.4 / 71.7 | 26.7 / 64.6 | 29.9 / 64.5 | 31.5 / 76.7 | 21.0 / 76.3 |
+| GPT-4.1 | 44.6 / 92.4 | 54.9 / 84.4 | 48.3 / 83.8 | 51.1 / 82.6 | 50.2 / 88.9 | 41.3 / 85.3 |
+| GPT-5 mini | 53.8 / 91.8 | 65.4 / 79.3 | 57.9 / 81.7 | 56.4 / 81.9 | 55.9 / 87.5 | 42.7 / 80.0 |
+| GPT-5 | 79.3 / 98.9 | 80.6 / 95.8 | 74.6 / 95.4 | 83.5 / 96.6 | 77.4 / 96.4 | 70.3 / 95.0 |
+| GPT-5.4† | 82.1 / 99.5 | 88.6 / 97.9 | 80.0 / 98.3 | 86.6 / 97.8 | 80.6 / 97.5 | 70.7 / 97.0 |
+| Mean (four independent) | 50.4 / 92.4 | 57.8 / 82.8 | 51.9 / 81.4 | 55.2 / 81.4 | 53.8 / 87.4 | 43.8 / 84.2 |
 
 ### Figura 5, direita (teste): acurácia sem contexto por dificuldade empírica
 
-| Model | Easy (n = 411) | Medium (n = 655) | Hard (n = 418) |
+| Model | Easy (n = 293) | Medium (n = 720) | Hard (n = 548) |
 |---|---|---|---|
-| GPT-4.1 mini | 100.0 / 91.7 | 23.8 / 75.1 | 4.5 / 64.8 |
-| GPT-4.1 | 100.0 / 96.1 | 64.9 / 90.1 | 5.5 / 76.6 |
-| GPT-5 mini | 100.0 / 98.1 | 73.1 / 86.7 | 12.4 / 74.9 |
-| GPT-5 | 100.0 / 99.5 | 92.2 / 96.9 | 40.0 / 93.5 |
-| GPT-5.4† | 99.3 / 99.5 | 88.4 / 98.9 | 56.5 / 96.4 |
+| GPT-4.1 mini | 100.0 / 88.4 | 17.4 / 73.8 | 1.6 / 62.8 |
+| GPT-4.1 | 100.0 / 96.2 | 60.6 / 87.5 | 4.9 / 78.1 |
+| GPT-5 mini | 100.0 / 93.9 | 73.5 / 86.9 | 6.6 / 72.8 |
+| GPT-5 | 100.0 / 98.6 | 94.0 / 96.2 | 44.0 / 94.9 |
+| GPT-5.4† | 98.0 / 98.0 | 91.4 / 99.0 | 58.9 / 96.4 |
 
-## Tabela 6 (banco, n = 7418)
+### Figura 5, esquerda (teste): acurácia sem contexto / com contexto por dificuldade cognitiva
+
+| Model | Easy (n = 162) | Medium (n = 1086) | Hard (n = 313) |
+|---|---|---|---|
+| GPT-4.1 mini | 36.4 / 86.4 | 28.1 / 72.9 | 20.1 / 64.5 |
+| GPT-4.1 | 58.0 / 96.3 | 50.2 / 85.2 | 37.4 / 82.7 |
+| GPT-5 mini | 63.0 / 92.6 | 56.1 / 82.9 | 47.0 / 79.9 |
+| GPT-5 | 89.5 / 98.8 | 77.3 / 96.5 | 72.2 / 93.9 |
+| GPT-5.4† | 91.4 / 98.8 | 81.1 / 97.9 | 76.4 / 97.4 |
+
+## Tabela 6 (banco, n = 7806)
 
 | Model | Closed-book | Open-book | Δ | F1 closed | F1 open | ΔF1 |
 |---|---|---|---:|---:|---:|---:|
-| GPT-4.1 mini | 39.4 (38.3–40.5) | 76.3 (75.3–77.2) | +36.9 | 12 | 31 | +19 |
-| GPT-4.1 | 57.6 (56.4–58.7) | 87.0 (86.2–87.8) | +29.5 | 18 | 41 | +22 |
-| GPT-5 mini | 63.0 (61.9–64.1) | 85.8 (85.0–86.6) | +22.8 | 18 | 35 | +17 |
-| GPT-5 | 80.0 (79.0–80.8) | 96.5 (96.1–96.9) | +16.6 | 25 | 53 | +28 |
-| GPT-5.4† | 82.5 (81.6–83.3) | 98.5 (98.2–98.7) | +16.0 | 28 | 52 | +24 |
+| GPT-4.1 mini | 28.7 (27.8–29.8) | 71.8 (70.8–72.8) | +43.1 | 25 | 40 | +15 |
+| GPT-4.1 | 48.9 (47.8–50.0) | 85.4 (84.6–86.2) | +36.5 | 34 | 50 | +16 |
+| GPT-5 mini | 55.5 (54.4–56.6) | 82.9 (82.0–83.7) | +27.4 | 35 | 48 | +14 |
+| GPT-5 | 77.8 (76.8–78.7) | 96.5 (96.1–96.9) | +18.7 | 47 | 65 | +19 |
+| GPT-5.4† | 81.5 (80.7–82.4) | 98.2 (97.9–98.5) | +16.7 | 49 | 62 | +13 |
 
 ### Tabela 7 (banco): fechado / aberto
 
-| Model | Concept (n = 865) | Mechanism (n = 1134) | Consequence (n = 1113) | Diagnosis (n = 1536) | Decision (n = 1345) | Procedure (n = 1425) |
+| Model | Concept (n = 913) | Mechanism (n = 1181) | Consequence (n = 1202) | Diagnosis (n = 1607) | Decision (n = 1404) | Procedure (n = 1499) |
 |---|---|---|---|---|---|---|
-| GPT-4.1 mini | 37.6 / 88.3 | 44.6 / 75.8 | 38.6 / 70.0 | 40.5 / 68.8 | 39.5 / 81.2 | 35.9 / 77.8 |
-| GPT-4.1 | 58.8 / 93.4 | 64.9 / 85.1 | 53.8 / 84.5 | 60.7 / 83.5 | 57.9 / 90.6 | 50.2 / 87.1 |
-| GPT-5 mini | 64.4 / 94.2 | 69.9 / 87.1 | 60.7 / 81.6 | 66.2 / 83.5 | 62.1 / 87.2 | 55.9 / 84.1 |
-| GPT-5 | 84.5 / 98.5 | 85.0 / 95.9 | 74.3 / 95.3 | 84.2 / 96.3 | 79.8 / 97.2 | 73.1 / 96.3 |
-| GPT-5.4† | 84.0 / 99.4 | 88.7 / 98.3 | 78.2 / 98.4 | 88.2 / 98.0 | 83.1 / 98.6 | 73.3 / 98.6 |
-| Mean (four independent) | 61.3 / 93.6 | 66.1 / 86.0 | 56.9 / 82.9 | 62.9 / 83.0 | 59.8 / 89.1 | 53.7 / 86.3 |
+| GPT-4.1 mini | 30.6 / 86.3 | 31.6 / 70.1 | 29.6 / 67.1 | 29.4 / 63.0 | 28.3 / 76.3 | 24.4 / 73.2 |
+| GPT-4.1 | 51.6 / 92.9 | 56.3 / 83.9 | 47.3 / 82.7 | 49.9 / 81.5 | 48.9 / 87.9 | 41.6 / 86.1 |
+| GPT-5 mini | 59.6 / 92.8 | 61.1 / 81.7 | 57.3 / 79.8 | 55.6 / 80.1 | 55.6 / 85.6 | 46.9 / 80.5 |
+| GPT-5 | 82.3 / 98.5 | 82.0 / 95.0 | 74.4 / 95.9 | 81.7 / 95.6 | 76.8 / 97.0 | 71.0 / 97.3 |
+| GPT-5.4† | 83.2 / 99.1 | 86.7 / 98.3 | 79.1 / 97.8 | 86.6 / 97.4 | 81.3 / 98.3 | 73.2 / 98.7 |
+| Mean (four independent) | 56.0 / 92.6 | 57.8 / 82.7 | 52.1 / 81.4 | 54.2 / 80.1 | 52.4 / 86.7 | 46.0 / 84.3 |
 
 ### Figura 5, direita (banco): acurácia sem contexto por dificuldade empírica
 
-| Model | Easy (n = 2061) | Medium (n = 3271) | Hard (n = 2086) |
+| Model | Easy (n = 1471) | Medium (n = 3595) | Hard (n = 2740) |
 |---|---|---|---|
-| GPT-4.1 mini | 100.0 / 90.9 | 24.5 / 76.6 | 3.0 / 61.3 |
-| GPT-4.1 | 100.0 / 96.5 | 63.5 / 88.4 | 6.3 / 75.5 |
-| GPT-5 mini | 100.0 / 96.9 | 74.1 / 88.8 | 9.0 / 70.2 |
-| GPT-5 | 100.0 / 99.2 | 91.9 / 97.3 | 41.5 / 92.7 |
-| GPT-5.4† | 97.9 / 99.5 | 89.8 / 99.0 | 55.8 / 96.7 |
+| GPT-4.1 mini | 100.0 / 87.4 | 20.1 / 73.9 | 1.8 / 60.8 |
+| GPT-4.1 | 100.0 / 94.2 | 61.5 / 88.1 | 5.0 / 77.1 |
+| GPT-5 mini | 100.0 / 94.5 | 74.6 / 86.9 | 6.6 / 71.3 |
+| GPT-5 | 100.0 / 98.8 | 93.1 / 97.0 | 45.7 / 94.6 |
+| GPT-5.4† | 97.6 / 98.3 | 92.0 / 98.5 | 59.2 / 97.8 |
 
-## Verificação final (amostra de 200)
+### Figura 5, esquerda (banco): acurácia sem contexto / com contexto por dificuldade cognitiva
 
-Decisão: {'manter': 183, 'aceitar': 7, 'reescrever': 10}. Gabarito: {'correto': 193, 'discutivel': 7}. Fontes externas: {'sem_evidencia': 107, 'confirma': 93}.
-Critérios: {'autocontencao': {'ok': 199, 'falha': 1}, 'clareza': {'ok': 182, 'ajustado': 9, 'falha': 9}, 'correcao_tecnica': {'ok': 148, 'ajustado': 52}, 'especificidade': {'ok': 83, 'ajustado': 114, 'falha': 3}, 'nao_trivialidade': {'ok': 200}, 'suficiencia': {'ok': 188, 'falha': 10, 'ajustado': 2}, 'unicidade': {'ok': 169, 'ajustado': 21, 'falha': 10}}.
+| Model | Easy (n = 785) | Medium (n = 5446) | Hard (n = 1575) |
+|---|---|---|---|
+| GPT-4.1 mini | 40.8 / 85.1 | 29.4 / 72.5 | 20.4 / 62.7 |
+| GPT-4.1 | 62.2 / 92.9 | 50.0 / 85.6 | 38.3 / 81.1 |
+| GPT-5 mini | 69.4 / 92.9 | 56.3 / 83.1 | 45.8 / 77.0 |
+| GPT-5 | 87.8 / 98.6 | 78.4 / 96.7 | 70.5 / 94.9 |
+| GPT-5.4† | 89.0 / 99.0 | 81.8 / 98.2 | 76.8 / 98.0 |
+
+## Dificuldade cognitiva (7806 classificadas)
+
+Níveis: {'facil': 785, 'media': 5446, 'dificil': 1575}.
+Cognitiva (linhas) x empírica (colunas): {'facil': {'facil': 252, 'media': 367, 'dificil': 166}, 'media': {'facil': 1029, 'media': 2568, 'dificil': 1849}, 'dificil': {'facil': 190, 'media': 660, 'dificil': 725}}.
+
+## Verificação final (amostra de 8789)
+
+Decisão: {'reescrever': 901, 'manter': 7081, 'aceitar': 799, 'descartar': 8}. Gabarito: {'correto': 8284, 'discutivel': 498, 'incorreto': 7}. Fontes externas: {'sem_evidencia': 4710, 'confirma': 4049, 'contradiz': 30}.
+Critérios: {'autocontencao': {'ok': 8663, 'ajustado': 22, 'falha': 104}, 'clareza': {'falha': 797, 'ok': 7239, 'ajustado': 753}, 'correcao_tecnica': {'ok': 6629, 'ajustado': 2109, 'falha': 51}, 'especificidade': {'ok': 4056, 'ajustado': 4629, 'falha': 104}, 'nao_trivialidade': {'ok': 8787, 'falha': 2}, 'suficiencia': {'falha': 737, 'ok': 7831, 'ajustado': 221}, 'unicidade': {'falha': 895, 'ok': 6434, 'ajustado': 1460}}.
