@@ -40,8 +40,9 @@ BANCO = C.QA / "relatorios" / "petroquest_banco_v3"
 PAINEL = ("gpt-4-1-mini", "gpt-4-1", "gpt-5-mini", "gpt-5")
 REFERENCIA = "gpt-5-4"
 MODELOS = PAINEL + (REFERENCIA,)
+EXTERNOS = ("llama-3-1-8b", "llama-3-3-70b")      # fora do painel e das médias; entram se julgados (externos_v3)
 NOME = {"gpt-4-1-mini": "GPT-4.1 mini", "gpt-4-1": "GPT-4.1", "gpt-5-mini": "GPT-5 mini", "gpt-5": "GPT-5",
-        "gpt-5-4": "GPT-5.4†"}
+        "gpt-5-4": "GPT-5.4†", "llama-3-1-8b": "Llama 3.1 8B", "llama-3-3-70b": "Llama 3.3 70B"}
 TIPOS = ("conceito", "mecanismo", "consequencia", "diagnostico", "decisao", "procedimento")
 TIPO_EN = {"conceito": "Concept", "mecanismo": "Mechanism", "consequencia": "Consequence", "diagnostico": "Diagnosis",
            "decisao": "Decision", "procedimento": "Procedure"}
@@ -197,9 +198,9 @@ def dividir(qs: list[dict], proporcoes: dict = PROPORCOES, semente: int = SEMENT
 
 
 # ------------------------------------------------------------------ desempenho
-def desempenho(qs: list[dict], resp: dict) -> dict:
+def desempenho(qs: list[dict], resp: dict, modelos=MODELOS) -> dict:
     out = {}
-    for m in MODELOS:
+    for m in modelos:
         r = {}
         for cond, campo in (("closed_book", "sem_contexto"), ("open_book", "com_contexto")):
             vs = [q["dificuldade"][campo].get(m) for q in qs]
@@ -219,12 +220,12 @@ def desempenho(qs: list[dict], resp: dict) -> dict:
     return out
 
 
-def por_grupo(qs: list[dict], chave, grupos) -> dict:
+def por_grupo(qs: list[dict], chave, grupos, modelos=MODELOS) -> dict:
     out = {}
     for g in grupos:
         sub = [q for q in qs if chave(q) == g]
         res = {"n": len(sub)}
-        for m in MODELOS:
+        for m in modelos:
             for cond, campo in (("closed_book", "sem_contexto"), ("open_book", "com_contexto")):
                 vs = [q["dificuldade"][campo].get(m) for q in sub]
                 jul = [v for v in vs if v in ("correta", "parcial", "incorreta")]
@@ -297,6 +298,34 @@ def verificacao(banco: Path = BANCO) -> dict | None:
                           for c in sorted({k for d in dec for k in (d.get("criterios") or {})})}}
 
 
+# ------------------------------------------------------------------ modelos externos (Llama)
+def anexar_externos(qs: list[dict], resp: dict, banco: Path = BANCO) -> tuple:
+    """Vereditos e respostas dos modelos externos julgados por externos_v3 (contra o gabarito final). Um modelo só
+    entra se tiver veredito em pelo menos 99% das questões nas duas condições; os vereditos vão para
+    q["dificuldade"] com as chaves do modelo e não mudam a dificuldade empírica (que usa só o painel)."""
+    from .externos_v3 import RESPOSTAS, vereditos
+    vs = vereditos(banco / "rejulgamento_externos")
+    if not vs:
+        return ()
+    presentes = []
+    for m in EXTERNOS:
+        cob = min(sum(1 for q in qs if (vs.get(q["uid"]) or {}).get(c, {}).get(m)) for c in ("closed_book", "open_book"))
+        if cob >= 0.99 * len(qs):
+            presentes.append(m)
+        elif cob:
+            print(f"[journal] {m}: vereditos em {cob} de {len(qs)} questões; fica de fora", flush=True)
+    for m in presentes:
+        arq = RESPOSTAS / f"{m}.jsonl"
+        textos = {r["uid"]: r.get("resposta") for r in C.linhas(arq)} if arq.exists() else {}
+        for q in qs:
+            v = vs.get(q["uid"]) or {}
+            q["dificuldade"]["sem_contexto"][m] = v.get("closed_book", {}).get(m)
+            q["dificuldade"]["com_contexto"][m] = v.get("open_book", {}).get(m)
+            for c in ("closed_book", "open_book"):
+                resp.setdefault((c, q["uid"]), {})[m] = textos.get(f"{c}:{q['uid']}")
+    return tuple(presentes)
+
+
 # ------------------------------------------------------------------ execução
 def calcular(banco: Path = BANCO, geracao: Path = GERACAO) -> dict:
     qs = C.linhas(banco / "banco.jsonl")
@@ -312,6 +341,8 @@ def calcular(banco: Path = BANCO, geracao: Path = GERACAO) -> dict:
         q["split"] = div["split"][q["id"]]
     teste = [q for q in qs if q["split"] == "teste"]
     resp = respostas(banco)
+    externos = anexar_externos(qs, resp, banco)
+    avaliados = MODELOS + externos
     r = {"funil": funil(geracao, banco),
          "composicao": composicao(qs),
          "divisao": {k: v for k, v in div.items() if k != "split"},
@@ -328,11 +359,13 @@ def calcular(banco: Path = BANCO, geracao: Path = GERACAO) -> dict:
              "cognitivo_x_empirico": {k: {j: sum(q["cognitivo"] == k and q["nivel"] == j for q in qs) for j in NIVEIS}
                                       for k in NIVEIS}}}
     for nome, sub in (("teste", teste), ("banco", qs)):
-        r[nome] = {"n": len(sub), "modelos": desempenho(sub, resp),
-                   "por_tipo": por_grupo(sub, lambda q: q["tipo"], TIPOS),
-                   "por_nivel": por_grupo(sub, lambda q: q["nivel"], NIVEIS),
-                   "por_cognitivo": por_grupo(sub, lambda q: q["cognitivo"], NIVEIS) if cog else None,
-                   "por_area": por_grupo(sub, lambda q: AREA_EN.get(q["area"], q["area"]), list(AREA_EN.values()))}
+        r[nome] = {"n": len(sub), "modelos": desempenho(sub, resp, avaliados),
+                   "por_tipo": por_grupo(sub, lambda q: q["tipo"], TIPOS, avaliados),
+                   "por_nivel": por_grupo(sub, lambda q: q["nivel"], NIVEIS, avaliados),
+                   "por_cognitivo": por_grupo(sub, lambda q: q["cognitivo"], NIVEIS, avaliados) if cog else None,
+                   "por_area": por_grupo(sub, lambda q: AREA_EN.get(q["area"], q["area"]), list(AREA_EN.values()),
+                                         avaliados)}
+    r["externos"] = list(externos)
     saida = banco / "journal"
     saida.mkdir(exist_ok=True)
     atomic_json(saida / "divisao.json", {**r["divisao"], "ids": {s: sorted(i for i, v in div["split"].items() if v == s)
@@ -382,16 +415,16 @@ def markdown(r: dict) -> str:
         d = r[nome]
         o += ["", f"## Tabela 6 ({nome}, n = {d['n']})", "",
               "| Model | Closed-book | Open-book | Δ | F1 closed | F1 open | ΔF1 |", "|---|---|---|---:|---:|---:|---:|"]
-        for m in MODELOS:
+        for m in d["modelos"]:
             x = d["modelos"][m]
             cb, ob = x["closed_book"], x["open_book"]
             o.append(f"| {NOME[m]} | {cb['acc']:.1f} ({cb['ic95'][0]:.1f}–{cb['ic95'][1]:.1f}) | {ob['acc']:.1f} "
-                     f"({ob['ic95'][0]:.1f}–{ob['ic95'][1]:.1f}) | +{x['delta']:.1f} | {cb['f1']:.0f} | {ob['f1']:.0f} | "
+                     f"({ob['ic95'][0]:.1f}–{ob['ic95'][1]:.1f}) | {x['delta']:+.1f} | {cb['f1']:.0f} | {ob['f1']:.0f} | "
                      f"+{x['delta_f1']:.0f} |")
         o += ["", f"### Tabela 7 ({nome}): fechado / aberto", "",
               "| Model | " + " | ".join(f"{TIPO_EN[t]} (n = {d['por_tipo'][t]['n']})" for t in TIPOS) + " |",
               "|---|" + "---|" * len(TIPOS)]
-        for m in MODELOS:
+        for m in d["modelos"]:
             o.append(f"| {NOME[m]} | " + " | ".join(
                 f"{d['por_tipo'][t][m + '|closed_book']['acc']:.1f} / {d['por_tipo'][t][m + '|open_book']['acc']:.1f}"
                 for t in TIPOS) + " |")
@@ -401,7 +434,7 @@ def markdown(r: dict) -> str:
         o += ["", f"### Figura 5, direita ({nome}): acurácia sem contexto por dificuldade empírica", "",
               "| Model | " + " | ".join(f"{NIVEL_EN[k]} (n = {d['por_nivel'][k]['n']})" for k in NIVEIS) + " |",
               "|---|" + "---|" * 3]
-        for m in MODELOS:
+        for m in d["modelos"]:
             o.append(f"| {NOME[m]} | " + " | ".join(
                 f"{d['por_nivel'][k][m + '|closed_book']['acc']:.1f} / {d['por_nivel'][k][m + '|open_book']['acc']:.1f}"
                 for k in NIVEIS) + " |")
@@ -409,7 +442,7 @@ def markdown(r: dict) -> str:
             o += ["", f"### Figura 5, esquerda ({nome}): acurácia sem contexto / com contexto por dificuldade cognitiva",
                   "", "| Model | " + " | ".join(f"{NIVEL_EN[k]} (n = {d['por_cognitivo'][k]['n']})" for k in NIVEIS)
                   + " |", "|---|" + "---|" * 3]
-            for m in MODELOS:
+            for m in d["modelos"]:
                 o.append(f"| {NOME[m]} | " + " | ".join(
                     f"{d['por_cognitivo'][k][m + '|closed_book']['acc']:.1f} / "
                     f"{d['por_cognitivo'][k][m + '|open_book']['acc']:.1f}" for k in NIVEIS) + " |")
